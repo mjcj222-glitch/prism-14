@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { groupHandTiles } from '../engine/handGrouper';
-import { isNumberTile, shiftTileId } from '../engine/tileUtils';
+import { countRemainingWaitCopies, pickOptimalHonorTile } from '../engine/roundHelpers';
+import { getTileDisplay, isNumberTile, shiftTileId } from '../engine/tileUtils';
 import type {
   DiscardAdvice,
   RoundState,
@@ -12,6 +13,7 @@ import { TileView } from './TileView';
 
 interface HandTrayProps {
   readonly round: RoundState;
+  readonly waits: readonly TileId[];
   readonly tsumoPreview: ScoreBreakdown;
   readonly canDeclareRiichi: boolean;
   readonly riichiWager: number;
@@ -26,19 +28,21 @@ interface HandTrayProps {
   readonly onDeclareKakan: (tileUid: string) => void;
   readonly onApplyShift: (tileUid: string, delta: number) => void;
   readonly onApplyTransmute: (tileUid: string) => void;
+  readonly onApplyVoidScribe: (tileUid: string) => void;
   readonly onCancelSkill: () => void;
 }
 
-const GROUP_STYLE = {
-  complete: 'border-emerald-400/45 bg-emerald-500/8 text-emerald-300',
-  kan: 'border-amber-400/60 bg-amber-500/12 text-amber-300',
-  pair: 'border-yellow-400/50 border-dashed bg-yellow-500/8 text-yellow-200',
-  taatsu: 'border-cyan-400/45 border-dashed bg-cyan-500/8 text-cyan-200',
-  orphan: 'border-slate-700/80 bg-slate-900/60 text-slate-400',
+const GROUP_ACCENT = {
+  complete: { label: '완성', bar: 'border-t-emerald-400/75 text-emerald-300/90' },
+  kan: { label: '깡', bar: 'border-t-amber-400/80 text-amber-300' },
+  pair: { label: '짝', bar: 'border-t-yellow-400/75 text-yellow-200/90' },
+  taatsu: { label: '대기', bar: 'border-t-cyan-400/65 text-cyan-300/85' },
+  orphan: { label: '', bar: 'border-t-transparent text-slate-500' },
 } as const;
 
 export function HandTray({
   round,
+  waits,
   tsumoPreview,
   canDeclareRiichi,
   riichiWager,
@@ -53,6 +57,7 @@ export function HandTray({
   onDeclareKakan,
   onApplyShift,
   onApplyTransmute,
+  onApplyVoidScribe,
   onCancelSkill,
 }: HandTrayProps) {
   const [shiftSelected, setShiftSelected] = useState<TileInstance | null>(null);
@@ -66,8 +71,11 @@ export function HandTray({
   const isDiscardPhase = round.phase === 'discard';
   const isShiftMode = round.activeSkillMode === 'shift_number';
   const isTransmuteMode = round.activeSkillMode === 'fate_transmute';
+  const isVoidScribeMode = round.activeSkillMode === 'void_scribe';
+  const voidScribeTargetMeta = isVoidScribeMode
+    ? getTileDisplay(pickOptimalHonorTile(round.hand, round.roundWind))
+    : null;
 
-  // Detect Ankan & Kakan availability during discard phase
   const ankanTileId =
     isDiscardPhase && !round.isRiichi
       ? groups.find((g) => g.type === 'kan')?.tiles[0]?.tileId ?? null
@@ -82,13 +90,15 @@ export function HandTray({
 
   const handleTileClick = (tile: TileInstance) => {
     if (isShiftMode) {
-      if (isNumberTile(tile.tileId)) {
-        setShiftSelected(tile);
-      }
+      if (isNumberTile(tile.tileId)) setShiftSelected(tile);
       return;
     }
     if (isTransmuteMode) {
       onApplyTransmute(tile.uid);
+      return;
+    }
+    if (isVoidScribeMode) {
+      onApplyVoidScribe(tile.uid);
       return;
     }
     if (isDiscardPhase && !round.isRiichi) {
@@ -103,23 +113,26 @@ export function HandTray({
   };
 
   const shiftDeltas = hasShiftUpgrade ? [-2, -1, 1, 2] : [-1, 1];
+  const isTutorial = round.nodeId.startsWith('tutorial');
+  const showTenpaiStrip = !isDiscardPhase && waits.length > 0 && !isShiftMode && !isTransmuteMode && !isVoidScribeMode;
+  const showTopStrip = Boolean(
+    isShiftMode || isTransmuteMode || isVoidScribeMode || hoveredAdvice || showTenpaiStrip || isTutorial,
+  );
 
   return (
     <section
-      className={`glass-panel relative shrink-0 rounded-xl px-3 py-2 transition-all ${
-        isDiscardPhase
-          ? 'border-cyan-400/60 shadow-[0_0_24px_rgba(0,210,255,0.2)]'
-          : 'border-slate-700/60'
+      className={`glass-panel relative shrink-0 rounded-2xl px-4 py-2.5 transition-all ${
+        isDiscardPhase ? 'border-cyan-400/45' : ''
       }`}
     >
-      {/* Top Coach / Skill Prompt Strip */}
-      <div className="mb-1.5 flex items-center justify-between gap-2 min-h-[22px]">
-        <div className="flex items-center gap-2 text-xs min-w-0">
+      {/* Contextual Top Strip — clear, legible coach & skill prompts */}
+      {showTopStrip && (
+        <div className="mb-2 flex items-center justify-between gap-2 text-sm">
           {isShiftMode ? (
             <div className="flex items-center gap-2 text-emerald-300 font-bold">
-              <span>✨ 숫자 변형 모드: 손패의 숫자 패를 클릭하세요</span>
+              <span>✨ 숫자 패 선택</span>
               {shiftSelected && (
-                <div className="flex items-center gap-1 rounded-lg bg-slate-900 border border-emerald-400/60 px-2 py-0.5">
+                <div className="flex items-center gap-1 rounded-lg bg-slate-900 border border-emerald-400/50 px-2 py-0.5">
                   {shiftDeltas.map((d) => {
                     const target = shiftTileId(shiftSelected.tileId, d);
                     return (
@@ -151,8 +164,21 @@ export function HandTray({
               </button>
             </div>
           ) : isTransmuteMode ? (
+            <div className="flex items-center gap-2 text-emerald-300 font-bold">
+              <span>⚙️ 도라로 변성할 패 클릭</span>
+              <button
+                type="button"
+                onClick={onCancelSkill}
+                className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300 cursor-pointer"
+              >
+                취소
+              </button>
+            </div>
+          ) : isVoidScribeMode ? (
             <div className="flex items-center gap-2 text-violet-300 font-bold">
-              <span>⚙️ 운명 치환: 현재 도라로 변성할 손패 1장을 클릭하세요!</span>
+              <span>
+                🌌 공허 각인 ➜ [{voidScribeTargetMeta?.shortLabel} {voidScribeTargetMeta?.label}]로 바꿀 손패 클릭
+              </span>
               <button
                 type="button"
                 onClick={onCancelSkill}
@@ -172,91 +198,109 @@ export function HandTray({
                     ? 'text-rose-400'
                     : hoveredAdvice.status === 'orphan'
                       ? 'text-cyan-300'
-                      : 'text-slate-300'
+                      : 'text-slate-400'
               }`}
             >
               {hoveredAdvice.message}
             </span>
+          ) : showTenpaiStrip ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-black text-emerald-300 whitespace-nowrap">
+                🎯 텐파이 대기패:
+              </span>
+              {waits.slice(0, 7).map((wId) => {
+                const info = getTileDisplay(wId);
+                const rem = countRemainingWaitCopies(round, wId);
+                const isDoraWait = doraSet.has(wId);
+                return (
+                  <span
+                    key={`wait_${wId}`}
+                    className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-black bg-slate-950/90"
+                    style={{
+                      borderColor: isDoraWait ? '#f5c65c' : `${info.color}88`,
+                      color: info.color,
+                    }}
+                  >
+                    {isDoraWait && <span>✨</span>}
+                    <span>{info.shortLabel}</span>
+                    <span className={rem > 0 ? 'text-slate-200' : 'text-rose-400'}>
+                      {rem}장
+                    </span>
+                  </span>
+                );
+              })}
+              {waits.length > 7 && (
+                <span className="text-xs font-bold text-slate-400">+{waits.length - 7}종</span>
+              )}
+            </div>
           ) : (
-            <span className="font-semibold text-slate-300 truncate">{round.statusMessage}</span>
+            <span className="font-bold text-amber-200 truncate">{round.statusMessage}</span>
           )}
         </div>
+      )}
 
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
-            isDiscardPhase
-              ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-400/40'
-              : 'bg-slate-800 text-slate-400'
-          }`}
-        >
-          {isDiscardPhase ? '▶ 버리기 / 화료 차례' : '▶ 뽑기 / 울기 차례'}
-        </span>
-      </div>
-
-      {/* Main Tray: Grouped Concealed Hand + Open Melds + Primary Action Buttons */}
-      <div className="flex items-end justify-between gap-2.5">
-        {/* Hand Groups + Melds */}
-        <div className="flex flex-1 items-end gap-2 overflow-x-auto pb-0.5">
-          {groups.map((grp, gIdx) => (
-            <div
-              key={`${grp.type}_${gIdx}`}
-              className={`flex flex-col items-center rounded-xl border px-1.5 pt-1 pb-1.5 ${GROUP_STYLE[grp.type]}`}
-            >
-              <span className="mb-1 text-[9px] font-black whitespace-nowrap">{grp.label}</span>
-              <div className="flex items-center gap-1">
-                {grp.tiles.map((tile) => {
-                  const isTut = tutorialHighlightUid === tile.uid;
-                  const canInteract =
-                    (isDiscardPhase && !round.isRiichi) ||
-                    (isShiftMode && isNumberTile(tile.tileId)) ||
-                    isTransmuteMode;
-                  return (
-                    <TileView
-                      key={tile.uid}
-                      tileId={tile.tileId}
-                      isDora={doraSet.has(tile.tileId)}
-                      isGolden={tile.isGolden}
-                      dimmed={grp.type === 'orphan' && !isTut}
-                      size="md"
-                      highlight={
-                        shiftSelected?.uid === tile.uid || (isTouch && touchArmedUid === tile.uid)
-                          ? 'selected'
-                          : isTut
-                            ? 'win'
-                            : isTransmuteMode || (isShiftMode && isNumberTile(tile.tileId))
-                              ? 'skill'
-                              : null
-                      }
-                      disabled={!canInteract}
-                      onMouseEnter={() => onHoverTile(tile.uid)}
-                      onMouseLeave={() => onHoverTile(null)}
-                      onClick={() => handleTileClick(tile)}
-                    />
-                  );
-                })}
+      {/* Clean Open Hand Row + Primary Actions */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-1 items-end gap-3 overflow-x-auto pb-0.5">
+          {groups.map((grp, gIdx) => {
+            const accent = GROUP_ACCENT[grp.type];
+            return (
+              <div
+                key={`${grp.type}_${gIdx}`}
+                className={`flex flex-col items-center border-t-2 pt-1.5 ${accent.bar}`}
+              >
+                <div className="flex items-center gap-1.5">
+                  {grp.tiles.map((tile) => {
+                    const isTut = tutorialHighlightUid === tile.uid;
+                    const canInteract =
+                      (isDiscardPhase && !round.isRiichi) ||
+                      (isShiftMode && isNumberTile(tile.tileId)) ||
+                      isTransmuteMode ||
+                      isVoidScribeMode;
+                    return (
+                      <TileView
+                        key={tile.uid}
+                        tileId={tile.tileId}
+                        isDora={doraSet.has(tile.tileId)}
+                        isGolden={tile.isGolden}
+                        isNew={round.lastDrawnUid === tile.uid}
+                        dimmed={grp.type === 'orphan' && !isTut}
+                        size="md"
+                        highlight={
+                          shiftSelected?.uid === tile.uid || (isTouch && touchArmedUid === tile.uid)
+                            ? 'selected'
+                            : isTut
+                              ? 'win'
+                              : isTransmuteMode ||
+                                  isVoidScribeMode ||
+                                  (isShiftMode && isNumberTile(tile.tileId))
+                                ? 'skill'
+                                : null
+                        }
+                        disabled={!canInteract}
+                        onMouseEnter={() => onHoverTile(tile.uid)}
+                        onMouseLeave={() => onHoverTile(null)}
+                        onClick={() => handleTileClick(tile)}
+                      />
+                    );
+                  })}
+                </div>
+                {accent.label && (
+                  <span className="mt-1 text-[11px] font-bold leading-none opacity-90">
+                    {accent.label}
+                  </span>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
 
-          {/* Open / Concealed Melds */}
           {round.melds.length > 0 && (
-            <div className="flex items-end gap-1.5 border-l border-slate-700/70 pl-2">
+            <div className="flex items-end gap-2 border-l border-slate-800 pl-3">
               {round.melds.map((meld, mIdx) => (
                 <div
                   key={`meld_${mIdx}`}
-                  className="flex flex-col items-center rounded-xl border border-amber-400/40 bg-amber-500/10 px-1.5 pt-1 pb-1.5"
+                  className="flex flex-col items-center border-t-2 border-t-amber-400/70 pt-1.5"
                 >
-                  <span className="mb-1 text-[9px] font-black text-amber-300 uppercase">
-                    {meld.type === 'chi'
-                      ? '🔗치'
-                      : meld.type === 'pon'
-                        ? '⚡펑'
-                        : meld.type === 'ankan'
-                          ? '💥암깡'
-                          : meld.type === 'kakan'
-                            ? '💥가깡'
-                            : '💥명깡'}
-                  </span>
                   <div className="flex items-center gap-0.5">
                     {meld.tiles.map((t) => (
                       <TileView
@@ -268,44 +312,53 @@ export function HandTray({
                       />
                     ))}
                   </div>
+                  <span className="mt-1 text-[11px] font-bold text-amber-300 leading-none">
+                    {meld.type === 'chi'
+                      ? '치'
+                      : meld.type === 'pon'
+                        ? '펑'
+                        : meld.type === 'ankan'
+                          ? '암깡'
+                          : meld.type === 'kakan'
+                            ? '가깡'
+                            : '명깡'}
+                  </span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Right Primary Actions */}
+        {/* Clean Action Buttons */}
         <div className="flex w-[168px] shrink-0 flex-col gap-1.5">
-          {/* Tsumo Win Button */}
           <button
             type="button"
             disabled={!isDiscardPhase || !tsumoPreview.valid}
             onClick={onDeclareTsumo}
-            className={`w-full rounded-xl px-3 py-2 text-xs font-black transition-all ${
+            className={`w-full rounded-xl px-3 py-2 text-sm font-black transition-all ${
               isDiscardPhase && tsumoPreview.valid
-                ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-rose-400 text-slate-950 shadow-[0_0_22px_rgba(245,198,92,0.75)] animate-pulse hover:scale-[1.03] cursor-pointer'
-                : 'border border-slate-800 bg-slate-900/70 text-slate-600 cursor-not-allowed'
+                ? 'bg-amber-400 text-slate-950 shadow-[0_0_16px_rgba(245,198,92,0.5)] hover:brightness-110 cursor-pointer'
+                : 'border border-slate-800 bg-slate-900/60 text-slate-500 cursor-not-allowed'
             }`}
           >
             {isDiscardPhase && tsumoPreview.valid
-              ? `✨ 공명 완성! (${tsumoPreview.totalHan}판)`
-              : '✨ 공명 완성!'}
+              ? `✨ 완성 (${tsumoPreview.totalHan}판)`
+              : '✨ 완성'}
           </button>
 
-          {/* Riichi & Kan Row */}
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               disabled={!canDeclareRiichi}
               onClick={onDeclareRiichi}
-              title={`멘젠 텐파이에서 ${riichiWager}턴 공탁 → +1판 + 일발 + 뒷도라 + 론 개방!`}
-              className={`rounded-lg px-2 py-1.5 text-[11px] font-black transition-all ${
+              title={`리치 선언 (${riichiWager}턴 공탁 · +1판 · 뒷도라 오픈)`}
+              className={`rounded-lg px-2 py-1.5 text-xs font-black transition-all ${
                 canDeclareRiichi
-                  ? 'bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 shadow-[0_0_16px_rgba(0,210,255,0.65)] animate-pulse hover:scale-105 cursor-pointer'
-                  : 'border border-slate-800 bg-slate-900/70 text-slate-600 cursor-not-allowed'
+                  ? 'bg-cyan-400 text-slate-950 hover:brightness-110 cursor-pointer'
+                  : 'border border-slate-800 bg-slate-900/60 text-slate-500 cursor-not-allowed'
               }`}
             >
-              ⚡리치({riichiWager}t)
+              ⚡리치
             </button>
 
             <button
@@ -315,13 +368,13 @@ export function HandTray({
                 if (ankanTileId !== null) onDeclareAnkan(ankanTileId);
                 else if (kakanTile) onDeclareKakan(kakanTile.uid);
               }}
-              className={`rounded-lg px-2 py-1.5 text-[11px] font-black transition-all ${
+              className={`rounded-lg px-2 py-1.5 text-xs font-black transition-all ${
                 ankanTileId !== null || kakanTile !== null
-                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.6)] hover:scale-105 cursor-pointer'
-                  : 'border border-slate-800 bg-slate-900/70 text-slate-600 cursor-not-allowed'
+                  ? 'bg-amber-400 text-slate-950 hover:brightness-110 cursor-pointer'
+                  : 'border border-slate-800 bg-slate-900/60 text-slate-500 cursor-not-allowed'
               }`}
             >
-              {kakanTile ? '💥가깡!' : '💥깡'}
+              {kakanTile ? '💥가깡' : '💥깡'}
             </button>
           </div>
         </div>

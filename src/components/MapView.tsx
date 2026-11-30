@@ -1,6 +1,7 @@
 import { GAME_CONFIG, getBossDef, getCharacterDef } from '../engine/dataLoader';
 import { getAvailableNodeIds } from '../engine/mapGenerator';
 import type { ActMap, GameState, MapNode } from '../engine/types';
+import { BossPortrait } from './BossPortrait';
 import { CharacterPortrait } from './CharacterPortrait';
 
 interface MapViewProps {
@@ -36,50 +37,65 @@ export function MapView({ state, actMap, onSelectNode }: MapViewProps) {
   return (
     <div className="flex flex-1 min-h-0 gap-3 overflow-hidden">
       {/* Left: Act Boss Preview & Strategy Guide */}
-      <aside className="glass-panel flex w-72 shrink-0 flex-col justify-between rounded-2xl p-4">
-        <div className="space-y-3">
+      <aside className="glass-panel flex w-80 shrink-0 flex-col justify-between gap-2 overflow-y-auto rounded-2xl p-4">
+        <div className="space-y-2.5">
           <div>
-            <div className="font-display text-[11px] font-black tracking-widest text-cyan-300">
+            <div className="font-display text-xs font-black tracking-widest text-cyan-300">
               {actInfo?.name ?? `ACT ${actMap.act}`}
             </div>
             <h2 className="mt-0.5 text-xl font-black text-white">7층 분기형 마법 탑</h2>
-            <p className="text-xs text-slate-400">
-              보스 기믹을 미리 확인하고 멘젠·리치 또는 울기 빌드를 완성하세요!
+            <p className="text-xs text-slate-300">
+              보스 기믹을 확인하고 멘젠·리치 또는 울기 빌드를 완성하세요!
             </p>
           </div>
 
           {boss && (
             <div
-              className="rounded-xl border p-3.5 space-y-2"
+              className="rounded-xl border p-3 space-y-2"
               style={{
                 borderColor: `${boss.themeColor}88`,
                 background: `linear-gradient(145deg, ${boss.themeColor}22, rgba(7,9,18,0.9))`,
               }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black tracking-widest text-rose-300">
+                <span className="text-xs font-black tracking-wider text-rose-300">
                   7층 예고 보스
                 </span>
                 <span className="font-display text-xs font-black text-amber-300">
                   목표 {boss.targetScore.toLocaleString()}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-3xl">{boss.icon}</span>
-                <div>
-                  <div className="text-base font-black text-white">{boss.name}</div>
-                  <div className="text-[11px] text-slate-300">{boss.title}</div>
+              <div className="relative h-24 w-full overflow-hidden rounded-lg border border-slate-700/70">
+                <BossPortrait boss={boss} motion="idle" className="h-full w-full" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070912] via-transparent to-transparent" />
+                <div className="absolute bottom-1.5 left-2 right-2 flex items-end justify-between">
+                  <div>
+                    <div className="text-base font-black text-white drop-shadow">
+                      {boss.icon} {boss.name}
+                    </div>
+                    <div className="text-xs font-semibold text-slate-200 drop-shadow">
+                      {boss.title}
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-1.5 pt-0.5">
+                {boss.orbitRule && (
+                  <div className="rounded-lg border border-violet-400/45 bg-violet-500/15 p-2 text-xs">
+                    <div className="font-bold text-violet-200">
+                      🛸 특수 궤도 [{boss.orbitRule.name}]
+                    </div>
+                    <div className="text-slate-100 leading-snug">{boss.orbitRule.description}</div>
+                  </div>
+                )}
                 {boss.gimmicks.map((g) => (
-                  <div key={g.id} className="rounded-lg bg-slate-950/75 p-2 text-[11px]">
+                  <div key={g.id} className="rounded-lg bg-slate-950/80 p-2 text-xs">
                     <div className="font-bold text-amber-200">[{g.label}]</div>
-                    <div className="text-slate-300 leading-snug">{g.description}</div>
+                    <div className="text-slate-200 leading-snug">{g.description}</div>
                   </div>
                 ))}
               </div>
-              <div className="rounded-lg bg-cyan-500/15 border border-cyan-400/35 p-2 text-[11px] text-cyan-200">
+              <div className="rounded-lg bg-cyan-500/15 border border-cyan-400/35 p-2 text-xs text-cyan-100 leading-snug">
                 💡 {boss.counterTip}
               </div>
             </div>
@@ -94,10 +110,10 @@ export function MapView({ state, actMap, onSelectNode }: MapViewProps) {
             className="h-12 w-12 shrink-0 rounded-lg border border-slate-700"
           />
           <div className="min-w-0">
-            <div className="text-xs font-black text-white">
+            <div className="text-sm font-black text-white">
               {charDef.icon} {charDef.name}
             </div>
-            <div className="text-[10px] text-slate-400 truncate">
+            <div className="text-xs text-slate-300 truncate">
               유물 {state.relicIds.length}개 · 황금패 {state.deckMods.goldenTileIds.length}종
             </div>
           </div>
@@ -144,7 +160,7 @@ export function MapView({ state, actMap, onSelectNode }: MapViewProps) {
             <div
               key={`fl_${f}`}
               style={{ top: `${y}%` }}
-              className="pointer-events-none absolute left-4 -translate-y-1/2 font-display text-xs font-black text-slate-500"
+              className="pointer-events-none absolute left-4 -translate-y-1/2 font-display text-sm font-black text-slate-400"
             >
               {f}F
             </div>
@@ -164,7 +180,7 @@ export function MapView({ state, actMap, onSelectNode }: MapViewProps) {
               disabled={!isAvailable}
               onClick={() => onSelectNode(node.id)}
               style={{ left: `${x}%`, top: `${y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-black transition-all ${
+              className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-black transition-all ${
                 NODE_COLORS[node.type]
               } ${
                 isAvailable

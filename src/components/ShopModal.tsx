@@ -28,7 +28,7 @@ export function ShopModal({ state, onBuyItem, onReroll, onLeave }: ShopModalProp
               ARCANE PRISM BOUTIQUE
             </div>
             <h2 className="mt-0.5 text-2xl font-black text-white">🏪 네온 오라클 상점</h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm text-slate-300">
               유물, 비전서(+1판 영구 강화), 패 정제로 덱 파워를 극대화하세요.
             </p>
           </div>
@@ -40,7 +40,7 @@ export function ShopModal({ state, onBuyItem, onReroll, onLeave }: ShopModalProp
               type="button"
               disabled={state.gold < rerollCost}
               onClick={onReroll}
-              className="rounded-xl border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/30 disabled:opacity-40 px-4 py-2 text-xs font-black text-cyan-200 cursor-pointer"
+              className="rounded-xl border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/30 disabled:opacity-40 px-4 py-2 text-sm font-black text-cyan-200 cursor-pointer"
             >
               🔄 상점 리롤 ({rerollCost}G)
             </button>
@@ -63,7 +63,7 @@ export function ShopModal({ state, onBuyItem, onReroll, onLeave }: ShopModalProp
                   <div className="flex items-center justify-between">
                     <span className="text-3xl">{item.icon}</span>
                     {item.rarity && (
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${RARITY_BADGE[item.rarity]}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${RARITY_BADGE[item.rarity]}`}>
                         {item.rarity === 'legendary'
                           ? '전설'
                           : item.rarity === 'rare'
@@ -72,15 +72,15 @@ export function ShopModal({ state, onBuyItem, onReroll, onLeave }: ShopModalProp
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-2 text-base font-black text-white">{item.label}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{item.description}</p>
+                  <h3 className="mt-2 text-lg font-black text-white">{item.label}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{item.description}</p>
                 </div>
 
                 <button
                   type="button"
                   disabled={!affordable}
                   onClick={() => onBuyItem(item.id)}
-                  className={`mt-4 w-full rounded-xl py-2 text-xs font-black transition-all ${
+                  className={`mt-4 w-full rounded-xl py-2.5 text-sm font-black transition-all ${
                     item.sold
                       ? 'bg-slate-800 text-slate-500 cursor-default'
                       : affordable

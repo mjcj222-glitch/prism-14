@@ -33,10 +33,10 @@ function baseCtx(overrides: Partial<ScoreContext>): ScoreContext {
   };
 }
 
-describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
-  it('scores Menzen Tsumo + Pinfu + Tanyao + Iipeikou correctly', () => {
-    // Ruby 2-3-4 x2, Cobalt 3-4-5, Emerald 5-6-7, Cobalt 6-6 (simples, all seq, menzen)
-    const hand = mkTiles([1, 2, 3, 1, 2, 3, 11, 12, 13, 22, 23, 24, 14, 14]);
+describe('yakuScorer (Casual 1~7 + 3 Sacred Relics Yaku + Relics + Bosses)', () => {
+  it('scores Menzen Tsumo + Pinfu + Tanyao (2~6) + Iipeikou correctly', () => {
+    // Ruby 2-3-4 x2, Cobalt 3-4-5, Emerald 4-5-6, Cobalt 6-6 (all 2..6 simples, all seq, menzen)
+    const hand = mkTiles([1, 2, 3, 1, 2, 3, 11, 12, 13, 21, 22, 23, 14, 14]);
     const res = scoreHand(baseCtx({ concealedTiles: hand }));
     expect(res.valid).toBe(true);
     const ids = res.yaku.map((y) => y.id);
@@ -44,27 +44,50 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
     expect(ids).toContain('pinfu');
     expect(ids).toContain('tanyao');
     expect(ids).toContain('iipeikou');
-    expect(res.totalHan).toBe(4); // Mangan x8
+    expect(res.totalHan).toBe(5); // 1 + 1 + 1 + 2 = 5 (Mangan x8)
     expect(res.tierName).toBe('만관');
     expect(res.hanMultiplier).toBe(8);
-    expect(res.totalChips).toBe(1000 + 400); // base 1000 + 4 seq * 100
+    expect(res.totalChips).toBe(1000 + 400);
     expect(res.finalScore).toBe(1400 * 8);
   });
 
-  it('rejects open No-Yaku hand even when holding Doras', () => {
-    const openMeld: Meld = {
+  it('allows Open Pinfu (casual), 1~7 Straight (Ittsuu), and Shousangen (2 Dragons + Dragon Pair)', () => {
+    // Open 1~7 Straight in Ruby (1-2-3 open chi, 4-5-6, 7-7 pair) + Cobalt 2-3-4 + Emerald 3-4-5
+    const openChi: Meld = {
       type: 'chi',
-      tiles: mkTiles([0, 1, 2]), // terminal 1 breaks Tanyao
+      tiles: mkTiles([0, 1, 2]),
       open: true,
       baseTileId: 0,
     };
-    const concealed = mkTiles([11, 12, 13, 20, 21, 22, 24, 25, 26, 28, 28]);
+    const straightHand = mkTiles([3, 4, 5, 10, 11, 12, 20, 21, 22, 6, 6]);
+    const straightRes = scoreHand(
+      baseCtx({ concealedTiles: straightHand, melds: [openChi], isMenzen: false }),
+    );
+    expect(straightRes.valid).toBe(true);
+    expect(straightRes.yaku.map((y) => y.id)).toContain('pinfu');
+    expect(straightRes.yaku.map((y) => y.id)).toContain('ittsuu');
+
+    // Shousangen: White x3, Green x3, Red x2 + two runs
+    const shousangenHand = mkTiles([31, 31, 31, 32, 32, 32, 33, 33, 0, 1, 2, 10, 11, 12]);
+    const sgRes = scoreHand(baseCtx({ concealedTiles: shousangenHand, isMenzen: false }));
+    expect(sgRes.valid).toBe(true);
+    expect(sgRes.yaku.map((y) => y.id)).toContain('shousangen');
+  });
+
+  it('rejects open No-Yaku mixed hand even when holding Doras', () => {
+    const openMeld: Meld = {
+      type: 'pon',
+      tiles: mkTiles([0, 0, 0]), // Ruby 1 triplet breaks Pinfu & Tanyao
+      open: true,
+      baseTileId: 0,
+    };
+    const concealed = mkTiles([11, 12, 13, 20, 21, 22, 10, 11, 12, 24, 24]);
     const res = scoreHand(
       baseCtx({
         concealedTiles: concealed,
         melds: [openMeld],
         isMenzen: false,
-        doras: [28, 11],
+        doras: [24, 11],
       }),
     );
     expect(res.valid).toBe(false);
@@ -78,14 +101,13 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
       open: true,
       baseTileId: 0,
     };
-    const concealed = mkTiles([3, 4, 5, 6, 7, 8, 27, 27, 27, 28, 28]);
+    const concealed = mkTiles([3, 4, 5, 4, 5, 6, 31, 31, 31, 32, 32]);
     const lunaOpen = scoreHand(
       baseCtx({
         concealedTiles: concealed,
         melds: [openMeld],
         isMenzen: false,
         characterId: 'luna',
-        roundWind: 29, // West so East isn't round wind
       }),
     );
     const kohakuOpen = scoreHand(
@@ -95,7 +117,6 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
         isMenzen: false,
         characterId: 'kohaku',
         callCountInHand: 1,
-        roundWind: 29,
       }),
     );
 
@@ -127,7 +148,7 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
     expect(res.multFactors.some((f) => f.label === '붉은 리치봉')).toBe(true);
   });
 
-  it('scores Yakuman (Daisangen, Suushiihou, Kokushi) at 13+ Han (x32+)', () => {
+  it('scores Yakuman (Daisangen, Suuankou, Compact Kokushi) at 13+ Han (x32+)', () => {
     // Daisangen
     const daisangenHand = mkTiles([31, 31, 31, 32, 32, 32, 33, 33, 33, 1, 2, 3, 5, 5]);
     const dRes = scoreHand(baseCtx({ concealedTiles: daisangenHand }));
@@ -135,8 +156,14 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
     expect(dRes.yaku.some((y) => y.id === 'daisangen')).toBe(true);
     expect(dRes.hanMultiplier).toBeGreaterThanOrEqual(32);
 
-    // Kokushi
-    const kokushiHand = mkTiles([0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33, 0]);
+    // Suuankou (4 concealed triplets)
+    const suuankouHand = mkTiles([1, 1, 1, 4, 4, 4, 11, 11, 11, 20, 20, 20, 14, 14]);
+    const sRes = scoreHand(baseCtx({ concealedTiles: suuankouHand }));
+    expect(sRes.isYakuman).toBe(true);
+    expect(sRes.yaku.some((y) => y.id === 'suuankou')).toBe(true);
+
+    // Compact Kokushi (all 9 ends & sacred relics + 5 duplicates among them)
+    const kokushiHand = mkTiles([0, 6, 9, 15, 18, 24, 31, 32, 33, 0, 6, 9, 31, 32]);
     const kRes = scoreHand(baseCtx({ concealedTiles: kokushiHand }));
     expect(kRes.isYakuman).toBe(true);
     expect(kRes.yaku.some((y) => y.id === 'kokushi')).toBe(true);
@@ -163,12 +190,12 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
 
   it('enforces Boss gimmicks (B2A disables Tanyao, B3B Counter Ron x1.5)', () => {
     const openMeld: Meld = {
-      type: 'chi',
-      tiles: mkTiles([1, 2, 3]),
+      type: 'pon',
+      tiles: mkTiles([2, 2, 2]), // triplet so Pinfu doesn't trigger; only Tanyao (2..6) would apply
       open: true,
-      baseTileId: 1,
+      baseTileId: 2,
     };
-    const tanyaoOnly = mkTiles([4, 5, 6, 11, 12, 13, 21, 22, 23, 14, 14]);
+    const tanyaoOnly = mkTiles([3, 4, 5, 11, 12, 13, 21, 22, 23, 14, 14]);
     const tempestRes = scoreHand(
       baseCtx({
         concealedTiles: tanyaoOnly,
@@ -182,7 +209,7 @@ describe('yakuScorer (20 Yaku + Chips × Han × Relics + Bosses)', () => {
     // Akashic Counter Ron
     const akashicRes = scoreHand(
       baseCtx({
-        concealedTiles: mkTiles([1, 2, 3, 4, 5, 6, 11, 12, 13, 21, 22, 23, 14, 14]),
+        concealedTiles: mkTiles([1, 2, 3, 3, 4, 5, 11, 12, 13, 21, 22, 23, 14, 14]),
         winType: 'ron',
         isRiichi: true,
         bossId: 'B3B',

@@ -1,4 +1,4 @@
-import { KOKUSHI_TILE_IDS, isNumberTile } from './tileUtils';
+import { ACTIVE_TILE_IDS, KOKUSHI_TILE_IDS, MAX_NUMBER_RANK, isNumberTile } from './tileUtils';
 import type { Meld, TileId, TileInstance } from './types';
 
 export interface ConcealedSet {
@@ -43,16 +43,19 @@ export function isChiitoitsu(
 
 export function isKokushi(counts: readonly number[], meldCount: number): TileId | null {
   if (meldCount > 0) return null;
+  const allowed = new Set<TileId>(KOKUSHI_TILE_IDS);
   let total = 0;
-  for (let i = 0; i < 34; i += 1) total += counts[i];
+  for (let i = 0; i < 34; i += 1) {
+    if (counts[i] > 0 && !allowed.has(i)) return null;
+    total += counts[i];
+  }
   if (total !== 14) return null;
 
   let duplicate: TileId | null = null;
   for (const id of KOKUSHI_TILE_IDS) {
     const c = counts[id];
-    if (c === 0 || c > 2) return null;
-    if (c === 2) {
-      if (duplicate !== null) return null;
+    if (c < 1) return null;
+    if (c >= 2 && duplicate === null) {
       duplicate = id;
     }
   }
@@ -84,8 +87,8 @@ function extractSets(
     counts[i] += 3;
   }
 
-  // Try Sequence (only within number suits 0..8, 9..17, 18..26 and rank <= 7)
-  if (i < 27 && i % 9 <= 6 && counts[i + 1] > 0 && counts[i + 2] > 0) {
+  // Try Sequence (only within active 1..7 number suits and rank <= 5)
+  if (i < 27 && i % 9 <= MAX_NUMBER_RANK - 3 && counts[i + 1] > 0 && counts[i + 2] > 0) {
     counts[i] -= 1;
     counts[i + 1] -= 1;
     counts[i + 2] -= 1;
@@ -185,7 +188,7 @@ function canExtractSetsFast(counts: number[], neededSets: number, startIdx: numb
     counts[i] += 3;
     if (ok) return true;
   }
-  if (i < 27 && i % 9 <= 6 && counts[i + 1] > 0 && counts[i + 2] > 0) {
+  if (i < 27 && i % 9 <= MAX_NUMBER_RANK - 3 && counts[i + 1] > 0 && counts[i + 2] > 0) {
     counts[i] -= 1;
     counts[i + 1] -= 1;
     counts[i + 2] -= 1;
@@ -209,8 +212,7 @@ export function findTenpaiWaits(
 
   const work = [...concealedCounts13];
   const waits: TileId[] = [];
-  for (let candidate = 0; candidate < 34; candidate += 1) {
-    // Allow up to 4 copies in concealed counts (with custom pools could be more, cap at 5)
+  for (const candidate of ACTIVE_TILE_IDS) {
     if (work[candidate] >= 4) continue;
     work[candidate] += 1;
     if (canCompleteHand(work, melds)) {
@@ -242,7 +244,7 @@ export function getChiCombinations(
   for (const [d1, d2] of offsets) {
     const r1 = r + d1;
     const r2 = r + d2;
-    if (r1 < 0 || r1 > 8 || r2 < 0 || r2 > 8) continue;
+    if (r1 < 0 || r1 >= MAX_NUMBER_RANK || r2 < 0 || r2 >= MAX_NUMBER_RANK) continue;
     const t1 = findOne(suitStart + r1);
     const t2 = findOne(suitStart + r2);
     if (t1 && t2) {

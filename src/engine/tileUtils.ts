@@ -18,9 +18,17 @@ const RELIC_LABELS = ['백', '발', '중'] as const;
 const RELIC_SUBS = ['광휘', '번영', '적심'] as const;
 const RELIC_SYMBOLS = ['◇', '✦', '❖'] as const;
 
-export const TERMINAL_TILE_IDS: readonly TileId[] = [0, 8, 9, 17, 18, 26];
-export const HONOR_TILE_IDS: readonly TileId[] = [27, 28, 29, 30, 31, 32, 33];
+export const MAX_NUMBER_RANK = 7;
+
+export const ACTIVE_NUMBER_TILE_IDS: readonly TileId[] = [
+  0, 1, 2, 3, 4, 5, 6,
+  9, 10, 11, 12, 13, 14, 15,
+  18, 19, 20, 21, 22, 23, 24,
+];
+export const TERMINAL_TILE_IDS: readonly TileId[] = [0, 6, 9, 15, 18, 24];
+export const HONOR_TILE_IDS: readonly TileId[] = [31, 32, 33];
 export const KOKUSHI_TILE_IDS: readonly TileId[] = [...TERMINAL_TILE_IDS, ...HONOR_TILE_IDS];
+export const ACTIVE_TILE_IDS: readonly TileId[] = [...ACTIVE_NUMBER_TILE_IDS, ...HONOR_TILE_IDS];
 
 export function getSuit(tileId: TileId): SuitType {
   if (tileId >= 0 && tileId <= 8) return 'ruby';
@@ -37,19 +45,19 @@ export function getRank(tileId: TileId): number {
 }
 
 export function isNumberTile(tileId: TileId): boolean {
-  return tileId >= 0 && tileId <= 26;
+  return tileId >= 0 && tileId < 27 && tileId % 9 < MAX_NUMBER_RANK;
 }
 
 export function isTerminal(tileId: TileId): boolean {
   if (!isNumberTile(tileId)) return false;
   const r = tileId % 9;
-  return r === 0 || r === 8;
+  return r === 0 || r === MAX_NUMBER_RANK - 1;
 }
 
 export function isSimple(tileId: TileId): boolean {
   if (!isNumberTile(tileId)) return false;
   const r = tileId % 9;
-  return r >= 1 && r <= 7;
+  return r >= 1 && r <= MAX_NUMBER_RANK - 2;
 }
 
 export function isWind(tileId: TileId): boolean {
@@ -61,7 +69,7 @@ export function isDragon(tileId: TileId): boolean {
 }
 
 export function isHonor(tileId: TileId): boolean {
-  return tileId >= 27 && tileId <= 33;
+  return tileId >= 31 && tileId <= 33;
 }
 
 export function isTerminalOrHonor(tileId: TileId): boolean {
@@ -168,14 +176,14 @@ export function shiftTileId(tileId: TileId, delta: number): TileId | null {
   const suitStart = Math.floor(tileId / 9) * 9;
   const rank0 = tileId % 9;
   const nextRank0 = rank0 + delta;
-  if (nextRank0 < 0 || nextRank0 > 8) return null;
+  if (nextRank0 < 0 || nextRank0 >= MAX_NUMBER_RANK) return null;
   return suitStart + nextRank0;
 }
 
 export function wrapNextTileId(tileId: TileId): TileId {
   if (!isNumberTile(tileId)) return tileId;
   const suitStart = Math.floor(tileId / 9) * 9;
-  return suitStart + ((tileId % 9) + 1) % 9;
+  return suitStart + (((tileId % 9) + 1) % MAX_NUMBER_RANK);
 }
 
 export function shuffleArray<T>(items: readonly T[], rng: () => number = Math.random): T[] {
@@ -201,7 +209,7 @@ export function createFullDeck(
   rng: () => number = Math.random,
 ): TileInstance[] {
   const rawIds: TileId[] = [];
-  for (let id = 0; id < 34; id += 1) {
+  for (const id of ACTIVE_TILE_IDS) {
     for (let c = 0; c < 4; c += 1) {
       rawIds.push(id);
     }

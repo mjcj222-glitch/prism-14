@@ -1,13 +1,13 @@
 import { GAME_CONFIG, getYakuDef } from './dataLoader';
 import { evaluateWinningHand, type HandDecomposition } from './handEvaluator';
 import {
+  MAX_NUMBER_RANK,
   getSuit,
   isDragon,
   isHonor,
   isNumberTile,
   isSimple,
   isTerminalOrHonor,
-  isWind,
   tilesToCounts,
 } from './tileUtils';
 import type {
@@ -39,6 +39,7 @@ export interface ScoreContext {
   readonly yakumanMultBonus?: number;
   readonly callCountInHand: number;
   readonly callCountInRound: number;
+  readonly handsWonInRound?: number;
   readonly bossId: string | null;
   readonly bossGauge?: number;
   readonly bossAdaptedYakuId?: string | null;
@@ -92,6 +93,11 @@ function addYakuEntry(
   // RL06: Seven Pairs & Tanyao +2 Han
   if (ctx.relicIds.includes('RL06') && (yakuId === 'chiitoitsu' || yakuId === 'tanyao')) {
     han += 2;
+  }
+
+  // RL09: Sacred Relic & Shousangen +1 Han
+  if (ctx.relicIds.includes('RL09') && (yakuId === 'yakuhai_relic' || yakuId === 'shousangen')) {
+    han += 1;
   }
 
   // Boss B3A Aureus: Dragon Adaptation halves previous top non-yakuman yaku
@@ -151,9 +157,9 @@ function scoreDecomposition(
       addYakuEntry(yaku, 'daisangen', ctx);
     }
 
-    const windSets = sets.filter((s) => s.type !== 'seq' && isWind(s.base));
-    if (windSets.length === 4 || (windSets.length === 3 && isWind(decomp.pair))) {
-      addYakuEntry(yaku, 'suushiihou', ctx);
+    // Suuankou (4 concealed triplets/ankans while Menzen)
+    if (ctx.isMenzen && sets.length === 4 && sets.every((s) => s.type !== 'seq')) {
+      addYakuEntry(yaku, 'suuankou', ctx);
     }
   }
 
@@ -173,63 +179,72 @@ function scoreDecomposition(
   }
 
   if (decomp.kind === 'standard') {
+    // Casual Pinfu (4 sequences — valid both Menzen & Open!)
     const allSeq = sets.length === 4 && sets.every((s) => s.type === 'seq');
-    if (ctx.isMenzen && allSeq && !isDragon(decomp.pair)) {
+    if (allSeq) {
       addYakuEntry(yaku, 'pinfu', ctx);
     }
 
-    if (ctx.isMenzen) {
-      const seqCounts = new Map<TileId, number>();
-      for (const s of sets) {
-        if (s.type === 'seq') seqCounts.set(s.base, (seqCounts.get(s.base) ?? 0) + 1);
-      }
-      if ([...seqCounts.values()].some((c) => c >= 2)) {
-        addYakuEntry(yaku, 'iipeikou', ctx);
-      }
+    // Casual Iipeikou (2 identical sequences — valid both Menzen & Open!)
+    const seqCounts = new Map<TileId, number>();
+    for (const s of sets) {
+      if (s.type === 'seq') seqCounts.set(s.base, (seqCounts.get(s.base) ?? 0) + 1);
+    }
+    if ([...seqCounts.values()].some((c) => c >= 2)) {
+      addYakuEntry(yaku, 'iipeikou', ctx);
     }
 
-    // Dragon sets (unless Daisangen already granted)
+    // Dragon sets & Shousangen (unless Daisangen already granted)
     const hasDaisangen = yaku.some((y) => y.id === 'daisangen');
     if (!hasDaisangen) {
       const dragonNames = ['◇백', '✦발', '❖중'];
-      for (const s of sets) {
-        if (s.type !== 'seq' && isDragon(s.base)) {
-          addYakuEntry(yaku, 'yakuhai_relic', ctx, `성물 공명 (${dragonNames[s.base - 31]})`);
-        }
+      const dragonSets = sets.filter((s) => s.type !== 'seq' && isDragon(s.base));
+      for (const s of dragonSets) {
+        addYakuEntry(yaku, 'yakuhai_relic', ctx, `성물 공명 (${dragonNames[s.base - 31]})`);
+      }
+      if (dragonSets.length === 2 && isDragon(decomp.pair)) {
+        addYakuEntry(yaku, 'shousangen', ctx);
       }
     }
 
-    // Round wind
-    if (sets.some((s) => s.type !== 'seq' && s.base === ctx.roundWind)) {
-      addYakuEntry(yaku, 'round_wind', ctx);
-    }
-
-    // Toitoi (4 triplets/kans)
-    if (sets.length === 4 && sets.every((s) => s.type !== 'seq')) {
+    // Toitoi (4 triplets/kans, skip duplicate if Suuankou already granted)
+    const hasSuuankou = yaku.some((y) => y.id === 'suuankou');
+    if (!hasSuuankou && sets.length === 4 && sets.every((s) => s.type !== 'seq')) {
       addYakuEntry(yaku, 'toitoi', ctx);
     }
 
-    // Sanshoku Doujun
+    // Sanshoku Doujun (ranks 1..5 start -> r = 0..4)
     const seqSet = new Set(sets.filter((s) => s.type === 'seq').map((s) => s.base));
-    for (let r = 0; r <= 6; r += 1) {
+    for (let r = 0; r <= MAX_NUMBER_RANK - 3; r += 1) {
       if (seqSet.has(r) && seqSet.has(9 + r) && seqSet.has(18 + r)) {
         addYakuEntry(yaku, 'sanshoku_doujun', ctx);
         break;
       }
     }
 
-    // Sanshoku Doukou
+    // Sanshoku Doukou (ranks 1..7 -> r = 0..6)
     const triSet = new Set(sets.filter((s) => s.type !== 'seq').map((s) => s.base));
-    for (let r = 0; r <= 8; r += 1) {
+    for (let r = 0; r < MAX_NUMBER_RANK; r += 1) {
       if (triSet.has(r) && triSet.has(9 + r) && triSet.has(18 + r)) {
         addYakuEntry(yaku, 'sanshoku_doukou', ctx);
         break;
       }
     }
 
-    // Ittsuu (1-2-3, 4-5-6, 7-8-9 in 1 suit)
+    // 1~7 Full Straight (Ittsuu): All 7 ranks (1..7) of 1 suit present + at least 2 sequences in that suit!
+    const allIdSet = new Set(allIds);
     for (const suitStart of [0, 9, 18]) {
-      if (seqSet.has(suitStart) && seqSet.has(suitStart + 3) && seqSet.has(suitStart + 6)) {
+      let hasAll7 = true;
+      for (let r = 0; r < MAX_NUMBER_RANK; r += 1) {
+        if (!allIdSet.has(suitStart + r)) {
+          hasAll7 = false;
+          break;
+        }
+      }
+      const suitSeqCount = sets.filter(
+        (s) => s.type === 'seq' && s.base >= suitStart && s.base < suitStart + MAX_NUMBER_RANK,
+      ).length;
+      if (hasAll7 && suitSeqCount >= 2) {
         addYakuEntry(yaku, 'ittsuu', ctx);
         break;
       }
@@ -257,11 +272,13 @@ function scoreDecomposition(
     }
   }
 
-  // 1-player puzzle evolution yaku
-  if (ctx.turnsElapsedInHand <= 3) {
+  // 1-player puzzle evolution yaku (RL10 expands speed window to 5t, RL14 expands last_spark to 3t)
+  const speedLimit = ctx.relicIds.includes('RL10') ? 5 : 3;
+  if (ctx.turnsElapsedInHand <= speedLimit) {
     addYakuEntry(yaku, 'speed_resonance', ctx);
   }
-  if (ctx.turnsLeft <= 1) {
+  const lastSparkLimit = ctx.relicIds.includes('RL14') ? 3 : 1;
+  if (ctx.turnsLeft <= lastSparkLimit) {
     addYakuEntry(yaku, 'last_spark', ctx);
   }
 
@@ -319,8 +336,21 @@ function scoreDecomposition(
   if (ctx.characterId === 'kohaku' && ctx.callCountInHand > 0) {
     relicChips += ctx.callCountInHand * 350;
   }
+  const honorSetCount = sets.filter((s) => s.type !== 'seq' && isHonor(s.base)).length;
+  if (ctx.characterId === 'noa' && honorSetCount > 0) {
+    relicChips += honorSetCount * 450;
+  }
+  if (
+    ctx.relicIds.includes('RL_NOA') &&
+    (honorSetCount > 0 || (decomp.kind !== 'standard' && allIds.some(isHonor)))
+  ) {
+    relicChips += 600;
+  }
   if (ctx.relicIds.includes('RL03') && ctx.callCountInRound > 0) {
     relicChips += ctx.callCountInRound * 400;
+  }
+  if (ctx.relicIds.includes('RL16')) {
+    relicChips += ctx.relicIds.length * 250;
   }
 
   const totalChips = baseChips + meldChips + doraChips + goldenChips + relicChips;
@@ -335,6 +365,14 @@ function scoreDecomposition(
       label: `미로 프리즘 연성 (도라 ${heldUniqueDoraTypes.size}종)`,
       mult: miroMult,
     });
+  }
+  if (ctx.characterId === 'noa' && isYakuman) {
+    multFactors.push({ label: '노아 공허의 서사 (역만 증폭)', mult: 1.25 });
+  }
+  if ((ctx.handsWonInRound ?? 0) >= 1) {
+    const chainCount = (ctx.handsWonInRound ?? 0) + 1;
+    const chainMult = Number((1 + Math.min(4, ctx.handsWonInRound ?? 0) * 0.2).toFixed(2));
+    multFactors.push({ label: `🔥 ${chainCount}연속 공명 콤보`, mult: chainMult });
   }
   if (ctx.relicIds.includes('RL01') && ctx.isRiichi) {
     multFactors.push({ label: '붉은 리치봉', mult: 1.5 });
@@ -356,6 +394,21 @@ function scoreDecomposition(
   }
   if (ctx.relicIds.includes('RL08')) {
     multFactors.push({ label: '아르카나 크라운', mult: 1.4 });
+  }
+  if (
+    ctx.relicIds.includes('RL12') &&
+    yaku.some((y) => y.id === 'toitoi' || y.id === 'sanshoku_doukou')
+  ) {
+    multFactors.push({ label: '트리플 오버드라이브', mult: 1.7 });
+  }
+  if (ctx.relicIds.includes('RL14') && ctx.turnsLeft <= 3) {
+    multFactors.push({ label: '라스트 미라클', mult: 1.6 });
+  }
+  if (ctx.relicIds.includes('RL16')) {
+    multFactors.push({
+      label: `프리즘 인피니티 (유물 ${ctx.relicIds.length}개)`,
+      mult: Number(Math.pow(1.08, ctx.relicIds.length).toFixed(3)),
+    });
   }
   if (isYakuman && ctx.yakumanMultBonus && ctx.yakumanMultBonus > 1) {
     multFactors.push({ label: '금지된 역만의 서고', mult: ctx.yakumanMultBonus });

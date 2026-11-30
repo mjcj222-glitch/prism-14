@@ -143,15 +143,15 @@ function estimateOpenYakuPotential(
   for (const m of meldsAfterCall) allTiles.push(...m.tiles);
   const allIds = allTiles.map((t) => t.tileId);
 
-  // Guaranteed open Yaku checks
+  // Guaranteed / high-probability open Yaku checks (casual 1~7 rules!)
   if (meldsAfterCall.some((m) => m.type !== 'chi' && isDragon(m.baseTileId))) {
     names.push('성물 공명');
   }
-  if (meldsAfterCall.some((m) => m.type !== 'chi' && m.baseTileId === env.round.roundWind)) {
-    names.push('라운드 바람');
+  if (meldsAfterCall.length > 0 && meldsAfterCall.every((m) => m.type === 'chi')) {
+    names.push('연속 스트림');
   }
   if (env.round.bossId !== 'B2A' && allIds.every((id) => isSimple(id))) {
-    names.push('중앙 돌파(탕야오)');
+    names.push('중앙 돌파(2~6)');
   }
   if (allIds.every((id) => isTerminalOrHonor(id))) {
     names.push('극단의 정점');
@@ -215,8 +215,8 @@ export function evaluateOrbitCalls(env: CoachEnv): CallOption[] {
       });
     }
 
-    // Cannot Chi/Pon/Mingkan while in Riichi
-    if (round.isRiichi) return;
+    // Cannot Chi/Pon/Mingkan while in Riichi, or if Glacius Frost Orbit sealed this slot!
+    if (round.isRiichi || round.orbitLockedIndices?.[orbitIndex]) return;
 
     const matching = round.hand.filter((t) => t.tileId === orbitTile.tileId);
 
@@ -272,10 +272,9 @@ export function evaluateOrbitCalls(env: CoachEnv): CallOption[] {
       });
     }
 
-    // 4. Chi (sequence)
+    // 4. Chi (all valid sequence combinations!)
     const chiCombos = getChiCombinations(round.hand, orbitTile.tileId);
-    if (chiCombos.length > 0) {
-      const [c1, c2] = chiCombos[0];
+    chiCombos.forEach(([c1, c2], comboIdx) => {
       const rem = round.hand.filter((t) => t.uid !== c1.uid && t.uid !== c2.uid);
       const sortedMeldTiles = [c1, c2, orbitTile].sort((a, b) => a.tileId - b.tileId);
       const nextMeld: Meld = {
@@ -285,20 +284,21 @@ export function evaluateOrbitCalls(env: CoachEnv): CallOption[] {
         baseTileId: sortedMeldTiles[0].tileId,
       };
       const est = estimateOpenYakuPotential(rem, [...round.melds, nextMeld], env);
+      const shapeStr = sortedMeldTiles.map((t) => getTileDisplay(t.tileId).label).join('-');
       options.push({
-        id: `chi_${orbitIndex}`,
+        id: `chi_${orbitIndex}_${comboIdx}`,
         orbitIndex,
         tile: orbitTile,
         type: 'chi',
         consumeUids: [c1.uid, c2.uid],
-        label: '🔗 링크(치)',
+        label: chiCombos.length > 1 ? `🔗치(${shapeStr})` : '🔗 링크(치)',
         hasYaku: est.hasYaku,
         previewYakuNames: est.names,
         warningText: est.hasYaku
           ? `✅ ${est.names[0]} 확보됨`
           : '🚨 주의: 울면 역 없음 상태가 됩니다!',
       });
-    }
+    });
   });
 
   return options;

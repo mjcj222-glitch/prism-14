@@ -1,8 +1,8 @@
 import { applyBossTurnTrigger, buildOrbitForTurn, getBossCallTurnCost } from './bossLogic';
-import { GAME_CONFIG, getCharacterDef } from './dataLoader';
+import { GAME_CONFIG, getBossDef, getCharacterDef } from './dataLoader';
 import { evaluateOrbitCalls } from './discardCoach';
 import { findTenpaiWaits } from './handEvaluator';
-import { evaluateUnlocks } from './metaProgress';
+import { evaluateUnlocks, getBlessingBonus } from './metaProgress';
 import {
   drawRandomDoraId,
   getOrbitSlotCount,
@@ -33,19 +33,37 @@ export function advanceOrbitAndTurn(
   state: GameState,
   rng: () => number,
 ): RoundState {
+  const afterBoss = round.turnsLeft > 0 ? applyBossTurnTrigger(round, rng) : round;
+  if (afterBoss.turnsLeft <= 0) {
+    return {
+      ...afterBoss,
+      phase: 'game_over',
+      statusMessage: '턴이 모두 소진되었습니다…',
+    };
+  }
   const orbitSlots = getOrbitSlotCount(state.relicIds, state.extraOrbitSlots);
-  const { orbit, remainingWall } = buildOrbitForTurn(round.wall, orbitSlots, round.bossId, rng);
-  const stepped: RoundState = {
-    ...round,
+  const playerWaits = findTenpaiWaits(tilesToCounts(afterBoss.hand), afterBoss.melds);
+  const { orbit, remainingWall, orbitLockedIndices, orbitHiddenIndices } = buildOrbitForTurn(
+    afterBoss.wall,
+    orbitSlots,
+    {
+      bossId: afterBoss.bossId,
+      turnNumber: afterBoss.totalTurnsUsedInRound,
+      doras: afterBoss.doras,
+      bossGauge: afterBoss.bossGauge,
+      playerWaits,
+    },
+    rng,
+  );
+  return {
+    ...afterBoss,
     wall: remainingWall,
     orbit,
-    phase: round.turnsLeft <= 0 ? 'game_over' : 'draw',
-    statusMessage:
-      round.turnsLeft <= 0
-        ? '턴이 모두 소진되었습니다…'
-        : '4열 패산에서 1장을 뽑거나 유실 궤도에서 울기를 시도하세요!',
+    orbitLockedIndices,
+    orbitHiddenIndices,
+    phase: 'draw',
+    statusMessage: '4열 패산에서 1장을 뽑거나 유실 궤도에서 울기를 시도하세요!',
   };
-  return stepped.phase === 'draw' ? applyBossTurnTrigger(stepped, rng) : stepped;
 }
 
 export function triggerWinResolution(
@@ -54,11 +72,13 @@ export function triggerWinResolution(
   winType: 'tsumo' | 'ron',
   concealedTiles: readonly TileInstance[],
   rng: () => number,
+  winningTileId?: TileId,
 ): GameState {
+  const ippatsuWindow = state.relicIds.includes('RL15') ? 2 : 1;
   const isIppatsu =
     round.isRiichi &&
     round.riichiTurnStamp !== null &&
-    round.totalTurnsUsedInRound - round.riichiTurnStamp <= 1;
+    round.totalTurnsUsedInRound - round.riichiTurnStamp <= ippatsuWindow;
 
   const breakdown = scoreHand({
     concealedTiles,
@@ -78,6 +98,7 @@ export function triggerWinResolution(
     yakumanMultBonus: state.yakumanMultBonus,
     callCountInHand: round.callCountInHand,
     callCountInRound: round.callCountInRound,
+    handsWonInRound: round.handsWonInRound,
     bossId: round.bossId,
     bossGauge: round.bossGauge,
     bossAdaptedYakuId: round.bossAdaptedYakuId,
@@ -86,18 +107,30 @@ export function triggerWinResolution(
   if (!breakdown.valid) return state;
 
   const charDef = getCharacterDef(state.characterId);
+  const bossDef = getBossDef(round.bossId);
   const newRoundScore = round.roundScore + breakdown.finalScore;
   const isOverkill =
     newRoundScore >= Math.round(round.targetScore * GAME_CONFIG.roundScaling.overkillThreshold);
+  const baseOverkillGold =
+    GAME_CONFIG.roundScaling.overkillBonusGold + getBlessingBonus(state.meta, 'BL_OVERKILL');
   const overkillBonus =
-    newRoundScore >= round.targetScore && isOverkill
-      ? GAME_CONFIG.roundScaling.overkillBonusGold
+    newRoundScore >= round.targetScore && isOverkill ? baseOverkillGold : 0;
+
+  // RL10: +35G bonus on speed_resonance win
+  const speedGoldBonus =
+    state.relicIds.includes('RL10') && breakdown.yaku.some((y) => y.id === 'speed_resonance')
+      ? 35
       : 0;
 
   const resetBossGauge =
     round.bossId === 'B3B' && round.bossGauge >= 4 && (round.isRiichi || winType === 'ron');
 
   const isRealBattle = state.screen === 'battle';
+  const bossDefeatedNow =
+    isRealBattle && newRoundScore >= round.targetScore && round.bossId !== null;
+  const bossOverkilledNow = bossDefeatedNow && isOverkill;
+
+  const prevStats = state.meta.stats;
   const nextMetaBase: MetaProgress = {
     ...state.meta,
     manganAchieved: state.meta.manganAchieved || (isRealBattle && breakdown.totalHan >= 4),
@@ -113,6 +146,28 @@ export function triggerWinResolution(
       isRealBattle && newRoundScore >= round.targetScore && round.nodeType === 'boss'
         ? Math.max(state.meta.highestActCleared, state.act)
         : state.meta.highestActCleared,
+    defeatedBossIds:
+      bossDefeatedNow && round.bossId
+        ? [...new Set([...state.meta.defeatedBossIds, round.bossId])]
+        : state.meta.defeatedBossIds,
+    overkilledBossIds:
+      bossOverkilledNow && round.bossId
+        ? [...new Set([...state.meta.overkilledBossIds, round.bossId])]
+        : state.meta.overkilledBossIds,
+    discoveredYakuIds: isRealBattle
+      ? [...new Set([...state.meta.discoveredYakuIds, ...breakdown.yaku.map((y) => y.id)])]
+      : state.meta.discoveredYakuIds,
+    stats: isRealBattle
+      ? {
+          ...prevStats,
+          totalHandsWon: prevStats.totalHandsWon + 1,
+          highestHandScore: Math.max(prevStats.highestHandScore, breakdown.finalScore),
+          highestHan: Math.max(prevStats.highestHan, breakdown.totalHan),
+          totalOverkills:
+            prevStats.totalOverkills + (newRoundScore >= round.targetScore && isOverkill ? 1 : 0),
+          totalYakumans: prevStats.totalYakumans + (breakdown.isYakuman ? 1 : 0),
+        }
+      : prevStats,
   };
   const { nextMeta, newlyUnlocked } = evaluateUnlocks(nextMetaBase);
 
@@ -128,14 +183,20 @@ export function triggerWinResolution(
     title: winType === 'ron' ? '🎯 RON!! 인터셉트 화료!' : '✨ TSUMO!! 운명의 공명!',
     subtitle: `${breakdown.tierName} · ${breakdown.totalHan}판 · ${breakdown.finalScore.toLocaleString()}점`,
     winType,
+    winningTileId: winningTileId ?? concealedTiles[concealedTiles.length - 1]?.tileId,
     scoreBreakdown: breakdown,
     uraDoras: round.isRiichi ? round.uraDoras : undefined,
     isOverkill: newRoundScore >= round.targetScore && isOverkill,
+    bossOverkillVfxId:
+      newRoundScore >= round.targetScore && isOverkill && bossDef
+        ? bossDef.overkillVfxId
+        : undefined,
     quote: breakdown.isYakuman ? charDef.lines.yakuman : charDef.lines.win,
   };
 
   return {
     ...state,
+    gold: state.gold + speedGoldBonus,
     meta: nextMeta,
     newlyUnlockedIds: [...new Set([...state.newlyUnlockedIds, ...newlyUnlocked])],
     cutscene,
@@ -143,6 +204,7 @@ export function triggerWinResolution(
       ...round,
       hand: sortTiles(concealedTiles),
       roundScore: newRoundScore,
+      handsWonInRound: round.handsWonInRound + 1,
       phase: 'win_anim',
       lastWinBreakdown: breakdown,
       lastWinType: winType,
@@ -200,13 +262,15 @@ export function resolveDrawRail(state: GameState, colIndex: number, rng: () => n
     turnsElapsedInHand: round.turnsElapsedInHand + 1,
     totalTurnsUsedInRound: round.totalTurnsUsedInRound + 1,
     activeSkillMode: null,
+    lastDrawnUid: drawn.uid,
     phase: 'discard',
   };
 
-  if (state.screen === 'tutorial' && state.tutorialStep === 1 && drawn.tileId === 8) {
-    return triggerWinResolution(state, updatedRound, 'tsumo', nextHand, rng);
+  if (state.screen === 'tutorial' && state.tutorialStep === 1 && drawn.tileId === 6) {
+    return triggerWinResolution(state, updatedRound, 'tsumo', nextHand, rng, drawn.tileId);
   }
 
+  const ippatsuWindow = state.relicIds.includes('RL15') ? 2 : 1;
   const tsumoCheck = scoreHand({
     concealedTiles: nextHand,
     melds: updatedRound.melds,
@@ -216,7 +280,7 @@ export function resolveDrawRail(state: GameState, colIndex: number, rng: () => n
     isIppatsu:
       updatedRound.isRiichi &&
       updatedRound.riichiTurnStamp !== null &&
-      updatedRound.totalTurnsUsedInRound - updatedRound.riichiTurnStamp <= 1,
+      updatedRound.totalTurnsUsedInRound - updatedRound.riichiTurnStamp <= ippatsuWindow,
     roundWind: updatedRound.roundWind,
     doras: updatedRound.doras,
     uraDoras: updatedRound.uraDoras,
@@ -228,6 +292,7 @@ export function resolveDrawRail(state: GameState, colIndex: number, rng: () => n
     yakumanMultBonus: state.yakumanMultBonus,
     callCountInHand: updatedRound.callCountInHand,
     callCountInRound: updatedRound.callCountInRound,
+    handsWonInRound: updatedRound.handsWonInRound,
     bossId: updatedRound.bossId,
     bossGauge: updatedRound.bossGauge,
     bossAdaptedYakuId: updatedRound.bossAdaptedYakuId,
@@ -235,7 +300,7 @@ export function resolveDrawRail(state: GameState, colIndex: number, rng: () => n
 
   if (updatedRound.isRiichi) {
     if (tsumoCheck.valid) {
-      return triggerWinResolution(state, updatedRound, 'tsumo', nextHand, rng);
+      return triggerWinResolution(state, updatedRound, 'tsumo', nextHand, rng, drawn.tileId);
     }
     const autoDiscarded: RoundState = {
       ...updatedRound,
@@ -277,12 +342,15 @@ export function resolveCallOrbit(state: GameState, callId: string, rng: () => nu
       'ron',
       [...round.hand, chosen.tile],
       rng,
+      chosen.tile.tileId,
     );
   }
 
   const consumedTiles = round.hand.filter((t) => chosen.consumeUids.includes(t.uid));
   const remainingHand = round.hand.filter((t) => !chosen.consumeUids.includes(t.uid));
   const nextOrbit = round.orbit.filter((_, idx) => idx !== chosen.orbitIndex);
+  const nextOrbitLocked = round.orbitLockedIndices.filter((_, idx) => idx !== chosen.orbitIndex);
+  const nextOrbitHidden = round.orbitHiddenIndices.filter((_, idx) => idx !== chosen.orbitIndex);
   const meldTiles = sortTiles([...consumedTiles, chosen.tile]);
   const newMeld: Meld = {
     type: chosen.type,
@@ -310,6 +378,9 @@ export function resolveCallOrbit(state: GameState, callId: string, rng: () => nu
     cumulativeCalls: state.meta.cumulativeCalls + 1,
   });
   const charDef = getCharacterDef(state.characterId);
+  const manaAfterCall = state.relicIds.includes('RL13')
+    ? Math.min(round.maxMana + 2, round.mana + 1)
+    : round.mana;
 
   return {
     ...state,
@@ -327,16 +398,21 @@ export function resolveCallOrbit(state: GameState, callId: string, rng: () => nu
       ...round,
       wall: nextWall,
       orbit: nextOrbit,
+      orbitLockedIndices: nextOrbitLocked,
+      orbitHiddenIndices: nextOrbitHidden,
       hand: finalHand,
       melds: [...round.melds, newMeld],
       doras: nextDoras,
+      mana: manaAfterCall,
       isMenzen: false,
       turnsLeft: Math.max(0, round.turnsLeft - callTurnCost),
       callCountInHand: round.callCountInHand + 1,
       callCountInRound: round.callCountInRound + 1,
       phase: 'discard',
       activeSkillMode: null,
-      statusMessage: `${chosen.label} 성공! 손패에서 1장을 버리거나 공명을 완성하세요!`,
+      statusMessage: state.relicIds.includes('RL13')
+        ? `${chosen.label} 성공! (🛸 마력 +1 회복!) 1장을 버리거나 공명을 완성하세요!`
+        : `${chosen.label} 성공! 손패에서 1장을 버리거나 공명을 완성하세요!`,
     },
   };
 }
@@ -450,7 +526,9 @@ export function resolveSetSkillMode(state: GameState, mode: ActiveSkillMode): Ga
             ? '✨ 변형할 숫자 패를 선택해 +1 / -1 조절하세요!'
             : mode === 'foxfire_snatch'
               ? '🦊 유실 궤도에서 0턴 강제 획득할 패를 클릭하세요!'
-              : '⚙️ 도라와 똑같은 패로 변성할 손패 1장을 클릭하세요!',
+              : mode === 'void_scribe'
+                ? '🌌 자패(성물·라운드 바람)로 각인할 손패 1장을 클릭하세요!'
+                : '⚙️ 도라와 똑같은 패로 변성할 손패 1장을 클릭하세요!',
     },
   };
 }
@@ -478,6 +556,7 @@ export function resolveShiftTile(
       hand: sortTiles(round.hand.map((t) => (t.uid === target.uid ? { ...t, tileId: shifted } : t))),
       mana: round.mana - (refunded ? 0 : 1),
       activeSkillMode: null,
+      lastDrawnUid: target.uid,
       statusMessage: refunded
         ? '🔮 태엽 프리즘 발동! 숫자를 변형하고 마력 1을 환급받았습니다!'
         : '✨ 숫자 패 변형 완료!',

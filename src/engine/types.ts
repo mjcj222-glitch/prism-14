@@ -17,7 +17,7 @@ export interface Meld {
   readonly baseTileId: TileId;
 }
 
-export type CharacterId = 'luna' | 'kohaku' | 'miro';
+export type CharacterId = 'luna' | 'kohaku' | 'miro' | 'noa';
 
 export interface CharacterDef {
   readonly id: CharacterId;
@@ -39,7 +39,7 @@ export interface CharacterDef {
     readonly description: string;
   };
   readonly activeSkill: {
-    readonly id: 'starlight_peek' | 'foxfire_snatch' | 'fate_transmute';
+    readonly id: 'starlight_peek' | 'foxfire_snatch' | 'fate_transmute' | 'void_scribe';
     readonly name: string;
     readonly icon: string;
     readonly cost: number;
@@ -48,6 +48,8 @@ export interface CharacterDef {
   readonly startingRelicId: string;
   readonly cutinAssets: {
     readonly sd: string;
+    readonly think?: string;
+    readonly excited?: string;
     readonly eye: string;
     readonly awaken: string;
     readonly victory: string;
@@ -107,6 +109,12 @@ export interface BossGimmickDef {
   readonly bonusMult?: number;
 }
 
+export interface BossOrbitRuleDef {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+}
+
 export interface BossDef {
   readonly id: string;
   readonly act: number;
@@ -119,9 +127,12 @@ export interface BossDef {
   readonly rewardGold: number;
   readonly summary: string;
   readonly counterTip: string;
+  readonly orbitRule?: BossOrbitRuleDef;
   readonly gimmicks: readonly BossGimmickDef[];
   readonly overkillVfxId: string;
   readonly overkillDesc: string;
+  readonly portraitAsset?: string;
+  readonly introQuote?: string;
 }
 
 export interface EventChoiceDef {
@@ -137,6 +148,25 @@ export interface EventDef {
   readonly icon: string;
   readonly description: string;
   readonly choices: readonly EventChoiceDef[];
+}
+
+export interface MetaBlessingDef {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+  readonly maxLevel: number;
+  readonly costs: readonly number[];
+  readonly effectPerLevel: number;
+  readonly description: string;
+}
+
+export interface AscensionDef {
+  readonly level: number;
+  readonly name: string;
+  readonly quotaMult: number;
+  readonly turnDelta: number;
+  readonly shardMult: number;
+  readonly summary: string;
 }
 
 export type WinRank = 'normal' | 'mangan' | 'haneman' | 'baiman' | 'sanbaiman' | 'yakuman';
@@ -258,7 +288,8 @@ export type ActiveSkillMode =
   | 'shift_number'
   | 'starlight_peek'
   | 'foxfire_snatch'
-  | 'fate_transmute';
+  | 'fate_transmute'
+  | 'void_scribe';
 
 export interface CutscenePayload {
   readonly id: number;
@@ -267,10 +298,12 @@ export interface CutscenePayload {
   readonly title: string;
   readonly subtitle: string;
   readonly winType?: 'tsumo' | 'ron';
+  readonly winningTileId?: TileId;
   readonly scoreBreakdown?: ScoreBreakdown;
   readonly uraDoras?: readonly TileId[];
   readonly boss?: BossDef;
   readonly isOverkill?: boolean;
+  readonly bossOverkillVfxId?: string;
   readonly quote: string;
 }
 
@@ -294,6 +327,13 @@ export interface ShopItem {
   readonly rarity?: 'common' | 'rare' | 'legendary';
 }
 
+export interface BossGimmickTrigger {
+  readonly id: number;
+  readonly bossId: string;
+  readonly kind: 'freeze' | 'time_shift' | 'boss_strike';
+  readonly message: string;
+}
+
 export interface RoundState {
   readonly nodeId: string;
   readonly nodeType: MapNodeType;
@@ -310,6 +350,8 @@ export interface RoundState {
   readonly rails: readonly (readonly (TileInstance | null)[])[]; // 4 cols x 3 rows (0=front, 1=back, 2=hidden peek)
   readonly frozenColumns: readonly boolean[];
   readonly orbit: readonly TileInstance[];
+  readonly orbitLockedIndices: readonly boolean[];
+  readonly orbitHiddenIndices: readonly boolean[];
   readonly hand: readonly TileInstance[];
   readonly melds: readonly Meld[];
   readonly discards: readonly TileInstance[];
@@ -324,16 +366,29 @@ export interface RoundState {
   readonly peekActive: boolean;
   readonly callCountInHand: number;
   readonly callCountInRound: number;
+  readonly handsWonInRound: number;
   readonly bossId: string | null;
   readonly bossGauge: number;
   readonly bossAdaptedYakuId: string | null;
   readonly bossWarningBanner: string | null;
+  readonly lastDrawnUid?: string | null;
+  readonly lastBossTrigger?: BossGimmickTrigger | null;
   readonly lastWinBreakdown: ScoreBreakdown | null;
   readonly lastWinType: 'tsumo' | 'ron' | null;
   readonly rewardGold: number;
   readonly overkillBonus: number;
   readonly eliteRelicChoices: readonly string[];
   readonly statusMessage: string;
+}
+
+export interface CareerStats {
+  readonly totalRuns: number;
+  readonly totalVictories: number;
+  readonly totalHandsWon: number;
+  readonly highestHandScore: number;
+  readonly highestHan: number;
+  readonly totalOverkills: number;
+  readonly totalYakumans: number;
 }
 
 export interface MetaProgress {
@@ -345,11 +400,19 @@ export interface MetaProgress {
   readonly oracleShards: number;
   readonly tutorialCompleted: boolean;
   readonly highestActCleared: number;
+  readonly blessings: Readonly<Record<string, number>>;
+  readonly maxAscensionUnlocked: number;
+  readonly discoveredRelicIds: readonly string[];
+  readonly defeatedBossIds: readonly string[];
+  readonly overkilledBossIds: readonly string[];
+  readonly discoveredYakuIds: readonly string[];
+  readonly stats: CareerStats;
 }
 
 export interface GameState {
   readonly screen: ScreenMode;
   readonly characterId: CharacterId;
+  readonly ascensionLevel: number;
   readonly act: number;
   readonly gold: number;
   readonly relicIds: readonly string[];
@@ -358,6 +421,7 @@ export interface GameState {
   readonly extraOrbitSlots: number;
   readonly nextRoundManaBonus: number;
   readonly nextRoundDoraBonus: number;
+  readonly nextRoundTurnBonus: number;
   readonly nextRoundTurnPenalty: number;
   readonly nextNormalEliteBoost: boolean;
   readonly deckMods: DeckModifiers;

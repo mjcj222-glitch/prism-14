@@ -187,6 +187,12 @@ export class SoundSynth {
     } else if (charId === 'kohaku') {
       this.playNoise(0.14, 3800, 0.26);
       this.playTone(440, 0.18, 'sawtooth', 0.18, 1200);
+    } else if (charId === 'noa') {
+      // Ethereal astral void chord + golden crystalline overtone
+      [392, 587.33, 739.99, 1174.66, 1479.98].forEach((f, i) =>
+        this.playTone(f, 0.34, 'sine', 0.14, f * 1.01, i * 0.04),
+      );
+      this.playTone(196, 0.36, 'triangle', 0.15, 146.83);
     } else {
       this.playTone(880, 0.05, 'square', 0.12);
       this.playTone(1174, 0.16, 'triangle', 0.18, 1760, 0.06);
@@ -197,5 +203,38 @@ export class SoundSynth {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
       this.playTone(f, 0.34, 'triangle', 0.2, undefined, idx * 0.08);
     });
+  }
+
+  public playBossIntro(act: number): void {
+    // Menacing alarm ping + deep brass/sawtooth sub drop + dramatic tension chord
+    this.playTone(880, 0.08, 'square', 0.12);
+    this.playTone(880, 0.08, 'square', 0.12, undefined, 0.14);
+    const subStart = act >= 3 ? 110 : 130;
+    this.playTone(subStart, 0.72, 'sawtooth', 0.28, 38, 0.24);
+    this.playNoise(0.38, 1200 + act * 400, 0.26, 0.24);
+    const chord = act >= 3 ? [146.83, 220, 311.13, 440] : [164.81, 246.94, 329.63];
+    chord.forEach((f, idx) => {
+      this.playTone(f, 0.55, 'triangle', 0.14, f * 0.98, 0.26 + idx * 0.035);
+    });
+  }
+
+  public playTenpaiReady(): void {
+    [880, 1174.66, 1760].forEach((f, idx) => {
+      this.playTone(f, 0.24, 'sine', 0.16, f * 1.01, idx * 0.055);
+    });
+  }
+
+  public playBossGimmick(kind: 'freeze' | 'time_shift' | 'boss_strike'): void {
+    if (kind === 'freeze') {
+      this.playNoise(0.2, 4600, 0.24);
+      this.playTone(1680, 0.2, 'triangle', 0.16, 720);
+    } else if (kind === 'time_shift') {
+      [523.25, 659.25, 783.99, 659.25].forEach((f, idx) => {
+        this.playTone(f, 0.1, 'square', 0.1, undefined, idx * 0.05);
+      });
+    } else {
+      this.playNoise(0.28, 1300, 0.3);
+      this.playTone(135, 0.45, 'sawtooth', 0.28, 42);
+    }
   }
 }

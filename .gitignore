@@ -15,6 +15,10 @@ android/app/src/main/assets/capacitor.config.json
 !releases/PRISM14.apk
 *.aab
 *.zip
+!releases/PRISM14-PC.zip
+!releases/PRISM14-Web.zip
+releases/PRISM14-PC/
+releases/PRISM14-Web/
 *.keystore
 *.jks
 

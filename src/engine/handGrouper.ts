@@ -1,4 +1,4 @@
-import { sortTiles, tilesToCounts } from './tileUtils';
+import { MAX_NUMBER_RANK, sortTiles, tilesToCounts } from './tileUtils';
 import type { HandGroup, TileId, TileInstance } from './types';
 
 interface ExtractedMeld {
@@ -22,8 +22,8 @@ function findBestMeldExtraction(counts: number[], startIdx: number): ExtractedMe
     counts[i] += 3;
   }
 
-  // Option 2: Sequence
-  if (i < 27 && i % 9 <= 6 && counts[i + 1] > 0 && counts[i + 2] > 0) {
+  // Option 2: Sequence (within active 1..7 ranks)
+  if (i < 27 && i % 9 <= MAX_NUMBER_RANK - 3 && counts[i + 1] > 0 && counts[i + 2] > 0) {
     counts[i] -= 1;
     counts[i + 1] -= 1;
     counts[i + 2] -= 1;

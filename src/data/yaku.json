@@ -40,25 +40,25 @@
       "id": "pinfu",
       "name": "연속 스트림",
       "origin": "핑후",
-      "category": "멘젠 전용",
+      "category": "공용/울기",
       "menzenHan": 1,
-      "openHan": 0,
-      "menzenOnly": true,
+      "openHan": 1,
+      "menzenOnly": false,
       "priority": 13,
       "vfxId": "stream",
-      "description": "4묶음 모두 연속 숫자 + 머리가 3성물(백·발·중)이 아님"
+      "description": "4묶음 모두 연속 숫자로 완성 (울어도 인정!)"
     },
     {
       "id": "iipeikou",
       "name": "쌍둥이 스트림",
       "origin": "이페코",
-      "category": "멘젠 전용",
-      "menzenHan": 1,
-      "openHan": 0,
-      "menzenOnly": true,
+      "category": "공용/울기",
+      "menzenHan": 2,
+      "openHan": 1,
+      "menzenOnly": false,
       "priority": 14,
       "vfxId": "twin_stream",
-      "description": "똑같은 연속 3장 묶음이 2쌍 존재"
+      "description": "똑같은 연속 3장 묶음이 2쌍 존재 (멘젠 2판 / 울기 1판)"
     },
     {
       "id": "chiitoitsu",
@@ -82,7 +82,7 @@
       "menzenOnly": false,
       "priority": 15,
       "vfxId": "center_break",
-      "description": "1, 9, 특수패 없이 숫자 2~8만으로 완성 (속공 울기 핵심!)"
+      "description": "1, 7, 성물패 없이 숫자 2~6만으로 완성 (속공 울기 핵심!)"
     },
     {
       "id": "yakuhai_relic",
@@ -97,16 +97,16 @@
       "description": "◇백, ✦발, ❖중 중 하나를 3장(또는 깡) 모음 (세트당 +1판)"
     },
     {
-      "id": "round_wind",
-      "name": "라운드 바람",
-      "origin": "장풍패",
+      "id": "shousangen",
+      "name": "성물 쌍극",
+      "origin": "소삼원",
       "category": "공용/울기",
-      "menzenHan": 1,
-      "openHan": 1,
+      "menzenHan": 2,
+      "openHan": 2,
       "menzenOnly": false,
-      "priority": 17,
-      "vfxId": "wind_gale",
-      "description": "현재 라운드에 지정된 방위(동/남/서/북) 3장(또는 깡) 모음"
+      "priority": 24,
+      "vfxId": "sacred_glow",
+      "description": "백·발·중 중 2종을 3장(또는 깡) + 나머지 1종을 2장(짝) 완성 (+2판 보너스!)"
     },
     {
       "id": "toitoi",
@@ -146,15 +146,15 @@
     },
     {
       "id": "ittsuu",
-      "name": "1~9 스트레이트",
+      "name": "1~7 스트레이트",
       "origin": "일기통관",
       "category": "공용/울기",
       "menzenHan": 2,
-      "openHan": 1,
+      "openHan": 2,
       "menzenOnly": false,
       "priority": 26,
       "vfxId": "straight_beam",
-      "description": "한 계열로 1-2-3, 4-5-6, 7-8-9 모두 완성"
+      "description": "한 계열에 숫자 1~7을 모두 포함하고 연속 묶음 2개 이상 완성!"
     },
     {
       "id": "honitsu",
@@ -166,7 +166,7 @@
       "menzenOnly": false,
       "priority": 35,
       "vfxId": "mono_resonance",
-      "description": "한 가지 색 숫자 패 + 특수패로만 14장 구성 (코하쿠는 울어도 3판!)"
+      "description": "한 가지 색 숫자 패(1~7) + 3성물로만 14장 구성 (코하쿠는 울어도 3판!)"
     },
     {
       "id": "chinitsu",
@@ -178,7 +178,7 @@
       "menzenOnly": false,
       "priority": 60,
       "vfxId": "pure_prism",
-      "description": "특수패 없이 오직 한 가지 색 숫자 패로만 14장 통일"
+      "description": "성물패 없이 오직 한 가지 색 숫자 패(1~7)로만 14장 통일"
     },
     {
       "id": "honroutou",
@@ -190,7 +190,7 @@
       "menzenOnly": false,
       "priority": 45,
       "vfxId": "apex_burst",
-      "description": "오직 1, 9 끝 숫자와 특수패만으로 14장 완성"
+      "description": "오직 1, 7 끝 숫자와 3성물(백·발·중)만으로 14장 완성"
     },
     {
       "id": "speed_resonance",
@@ -230,17 +230,17 @@
       "description": "백·발·중 3성물 3세트(또는 깡) 모두 완성!"
     },
     {
-      "id": "suushiihou",
-      "name": "🌟 사방 강림",
-      "origin": "사희화 · 역만",
+      "id": "suuankou",
+      "name": "🌟 네온 스안커",
+      "origin": "사암각 · 역만",
       "category": "전설 역만",
       "menzenHan": 13,
-      "openHan": 13,
-      "menzenOnly": false,
+      "openHan": 0,
+      "menzenOnly": true,
       "isYakuman": true,
       "priority": 101,
       "vfxId": "yakuman_shatter",
-      "description": "동·남·서·북 4방위 4세트 또는 3세트+방위 짝 완성!"
+      "description": "울지 않고(멘젠) 4묶음 모두 트리플/암깡으로 완성!"
     },
     {
       "id": "kokushi",
@@ -253,7 +253,7 @@
       "isYakuman": true,
       "priority": 102,
       "vfxId": "yakuman_shatter",
-      "description": "1·9 끝수 6종 + 특수패 7종 + 중복 1장 (화면 십자 파쇄!)"
+      "description": "1·7 끝수 6종 + 3성물 3종(총 9종) 전원 포함해 9종만으로 14장 완성!"
     }
   ]
 }

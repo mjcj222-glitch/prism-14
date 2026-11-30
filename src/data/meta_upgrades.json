@@ -1,0 +1,71 @@
+{
+  "blessings": [
+    {
+      "id": "BL_GOLD",
+      "name": "초기 군자금",
+      "icon": "🪙",
+      "maxLevel": 3,
+      "costs": [25, 50, 85],
+      "effectPerLevel": 25,
+      "description": "런 시작 골드가 레벨당 +25G 영구 증가합니다."
+    },
+    {
+      "id": "BL_MANA",
+      "name": "마력 공명로",
+      "icon": "⚡",
+      "maxLevel": 2,
+      "costs": [45, 95],
+      "effectPerLevel": 1,
+      "description": "매 라운드 최대 마력이 레벨당 +1 영구 증가합니다."
+    },
+    {
+      "id": "BL_TURNS",
+      "name": "별빛의 시계",
+      "icon": "⏳",
+      "maxLevel": 2,
+      "costs": [40, 85],
+      "effectPerLevel": 1,
+      "description": "모든 라운드 제한 턴이 레벨당 +1턴 영구 증가합니다."
+    },
+    {
+      "id": "BL_DORA",
+      "name": "행운 도라 자석",
+      "icon": "✨",
+      "maxLevel": 1,
+      "costs": [80],
+      "effectPerLevel": 1,
+      "description": "모든 라운드 시작 시 행운 패(도라)가 +1종 추가 공개됩니다."
+    },
+    {
+      "id": "BL_OVERKILL",
+      "name": "오버킬 증폭기",
+      "icon": "💥",
+      "maxLevel": 2,
+      "costs": [30, 65],
+      "effectPerLevel": 15,
+      "description": "목표 150%+ 오버킬 클리어 시 추가 골드 보상이 레벨당 +15G 증가합니다."
+    },
+    {
+      "id": "BL_SHOP",
+      "name": "상점 VIP 패스",
+      "icon": "🏷️",
+      "maxLevel": 2,
+      "costs": [35, 75],
+      "effectPerLevel": 10,
+      "description": "네온 오라클 상점의 모든 상품 가격이 레벨당 10% 영구 할인됩니다."
+    }
+  ],
+  "ascensionLevels": [
+    { "level": 0, "name": "기본 계위", "quotaMult": 1.0, "turnDelta": 0, "shardMult": 1.0, "summary": "표준 밸런스 (Act 1~3)" },
+    { "level": 1, "name": "마도 1계위 · 성좌의 압박", "quotaMult": 1.12, "turnDelta": 0, "shardMult": 1.2, "summary": "목표 점수 +12% · 파편 보상 ×1.2" },
+    { "level": 2, "name": "마도 2계위 · 가속 궤도", "quotaMult": 1.22, "turnDelta": -1, "shardMult": 1.35, "summary": "목표 +22% · 제한 턴 -1 · 파편 ×1.35" },
+    { "level": 3, "name": "마도 3계위 · 빙결의 시련", "quotaMult": 1.35, "turnDelta": -1, "shardMult": 1.5, "summary": "목표 +35% · 제한 턴 -1 · 파편 ×1.5" },
+    { "level": 4, "name": "마도 4계위 · 심연의 상점", "quotaMult": 1.48, "turnDelta": -1, "shardMult": 1.7, "summary": "목표 +48% · 상점 가격 +10% · 파편 ×1.7" },
+    { "level": 5, "name": "마도 5계위 · 극한의 공명", "quotaMult": 1.65, "turnDelta": -2, "shardMult": 2.0, "summary": "목표 +65% · 제한 턴 -2 · 파편 ×2.0" },
+    { "level": 6, "name": "마도 6계위 · 폭풍의 굴레", "quotaMult": 1.82, "turnDelta": -2, "shardMult": 2.25, "summary": "목표 +82% · 제한 턴 -2 · 파편 ×2.25" },
+    { "level": 7, "name": "마도 7계위 · 태엽의 심판", "quotaMult": 2.0, "turnDelta": -2, "shardMult": 2.5, "summary": "목표 ×2.0 · 제한 턴 -2 · 파편 ×2.5" },
+    { "level": 8, "name": "마도 8계위 · 황금의 위압", "quotaMult": 2.25, "turnDelta": -3, "shardMult": 2.8, "summary": "목표 ×2.25 · 제한 턴 -3 · 파편 ×2.8" },
+    { "level": 9, "name": "마도 9계위 · 공허의 대국", "quotaMult": 2.5, "turnDelta": -3, "shardMult": 3.2, "summary": "목표 ×2.5 · 제한 턴 -3 · 파편 ×3.2" },
+    { "level": 10, "name": "마도 10계위 · 오라클 초월", "quotaMult": 2.85, "turnDelta": -3, "shardMult": 4.0, "summary": "목표 ×2.85 · 제한 턴 -3 · 파편 ×4.0" }
+  ]
+}

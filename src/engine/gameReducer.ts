@@ -9,7 +9,7 @@ import {
   resolveShiftTile,
   triggerWinResolution,
 } from './battleActions';
-import { GAME_CONFIG, getBossDef, getCharacterDef } from './dataLoader';
+import { GAME_CONFIG, getAscensionDef, getBossDef, getCharacterDef } from './dataLoader';
 import {
   resolveBuyShopItem,
   resolveEventChoice,
@@ -17,16 +17,23 @@ import {
   resolveSanctuary,
 } from './eventResolver';
 import { generateActMap, getAvailableNodeIds, markNodeCleared } from './mapGenerator';
-import { DEFAULT_META_PROGRESS, evaluateUnlocks } from './metaProgress';
+import {
+  DEFAULT_META_PROGRESS,
+  buyMetaBlessing,
+  evaluateUnlocks,
+  getBlessingBonus,
+  recordRelicsDiscovered,
+} from './metaProgress';
 import {
   createBattleRound,
   createTutorialRound,
   dealFreshHandInSameRound,
   drawRandomDoraId,
   generateShopItems,
+  pickOptimalHonorTile,
   pickRandomEventId,
 } from './roundHelpers';
-import { sortTiles } from './tileUtils';
+import { getTileDisplay, sortTiles } from './tileUtils';
 import type {
   ActiveSkillMode,
   CharacterId,
@@ -39,6 +46,8 @@ import type {
 
 export type GameAction =
   | { readonly type: 'LOAD_META'; readonly meta: MetaProgress }
+  | { readonly type: 'BUY_META_BLESSING'; readonly blessingId: string }
+  | { readonly type: 'SET_ASCENSION'; readonly level: number }
   | { readonly type: 'START_RUN'; readonly characterId: CharacterId; readonly runTutorial?: boolean }
   | { readonly type: 'START_TUTORIAL' }
   | { readonly type: 'SKIP_TUTORIAL' }
@@ -57,6 +66,8 @@ export type GameAction =
   | { readonly type: 'APPLY_STARLIGHT_PEEK'; readonly colIndex: number; readonly rowIndex: number }
   | { readonly type: 'APPLY_FOXFIRE_SNATCH'; readonly orbitIndex: number }
   | { readonly type: 'APPLY_FATE_TRANSMUTE'; readonly tileUid: string }
+  | { readonly type: 'APPLY_VOID_SCRIBE'; readonly tileUid: string }
+  | { readonly type: 'RESUME_RUN'; readonly savedState: GameState }
   | { readonly type: 'DISMISS_CUTSCENE' }
   | { readonly type: 'CONTINUE_AFTER_WIN' }
   | { readonly type: 'PICK_ELITE_RELIC'; readonly relicId: string | null }
@@ -80,14 +91,16 @@ export function createInitialGameState(meta: MetaProgress = DEFAULT_META_PROGRES
   return {
     screen: 'character_select',
     characterId: 'luna',
+    ascensionLevel: 0,
     act: 1,
-    gold: GAME_CONFIG.boardConfig.startingGold,
+    gold: GAME_CONFIG.boardConfig.startingGold + getBlessingBonus(meta, 'BL_GOLD'),
     relicIds: ['RL_LUNA'],
     yakuBonuses: {},
     yakumanMultBonus: 1,
     extraOrbitSlots: 0,
     nextRoundManaBonus: 0,
     nextRoundDoraBonus: 0,
+    nextRoundTurnBonus: 0,
     nextRoundTurnPenalty: 0,
     nextNormalEliteBoost: false,
     deckMods: { removedTileIds: [], addedTileIds: [], goldenTileIds: [], recolorFromTo: [] },
@@ -114,6 +127,23 @@ export function gameReducer(
     case 'LOAD_META':
       return { ...state, meta: evaluateUnlocks(action.meta).nextMeta };
 
+    case 'BUY_META_BLESSING': {
+      const nextMeta = buyMetaBlessing(state.meta, action.blessingId);
+      return {
+        ...state,
+        meta: nextMeta,
+        gold:
+          state.screen === 'character_select'
+            ? GAME_CONFIG.boardConfig.startingGold + getBlessingBonus(nextMeta, 'BL_GOLD')
+            : state.gold,
+      };
+    }
+
+    case 'SET_ASCENSION': {
+      const clamped = Math.max(0, Math.min(state.meta.maxAscensionUnlocked, action.level));
+      return { ...state, ascensionLevel: clamped };
+    }
+
     case 'TOGGLE_SPEED':
       return { ...state, speed2x: !state.speed2x };
 
@@ -121,7 +151,11 @@ export function gameReducer(
       return { ...state, newlyUnlockedIds: [] };
 
     case 'RETURN_TO_TITLE':
-      return { ...createInitialGameState(state.meta), speed2x: state.speed2x };
+      return {
+        ...createInitialGameState(state.meta),
+        ascensionLevel: state.ascensionLevel,
+        speed2x: state.speed2x,
+      };
 
     case 'START_TUTORIAL':
       return {
@@ -139,6 +173,7 @@ export function gameReducer(
       return {
         ...createInitialGameState({ ...state.meta, tutorialCompleted: true }),
         characterId: state.characterId,
+        ascensionLevel: state.ascensionLevel,
         relicIds: [charDef.startingRelicId],
         screen: 'map',
         act: 1,
@@ -149,10 +184,19 @@ export function gameReducer(
 
     case 'START_RUN': {
       const charDef = getCharacterDef(action.characterId);
+      const nextMetaBase = recordRelicsDiscovered(state.meta, [charDef.startingRelicId]);
+      const nextMeta: MetaProgress = {
+        ...nextMetaBase,
+        stats: {
+          ...nextMetaBase.stats,
+          totalRuns: nextMetaBase.stats.totalRuns + (action.runTutorial ? 0 : 1),
+        },
+      };
       if (action.runTutorial) {
         return {
-          ...createInitialGameState(state.meta),
+          ...createInitialGameState(nextMeta),
           characterId: action.characterId,
+          ascensionLevel: state.ascensionLevel,
           relicIds: [charDef.startingRelicId],
           screen: 'tutorial',
           tutorialStep: 1,
@@ -161,8 +205,9 @@ export function gameReducer(
         };
       }
       return {
-        ...createInitialGameState(state.meta),
+        ...createInitialGameState(nextMeta),
         characterId: action.characterId,
+        ascensionLevel: state.ascensionLevel,
         relicIds: [charDef.startingRelicId],
         screen: 'map',
         act: 1,
@@ -182,7 +227,12 @@ export function gameReducer(
           ...state,
           actMap: markNodeCleared(state.actMap, node.id),
           screen: 'shop',
-          shopItems: generateShopItems(state.relicIds, rng),
+          shopItems: generateShopItems(
+            state.relicIds,
+            rng,
+            getBlessingBonus(state.meta, 'BL_SHOP'),
+            state.ascensionLevel,
+          ),
           shopRerollCount: 0,
         };
       }
@@ -219,6 +269,7 @@ export function gameReducer(
         round,
         nextRoundManaBonus: 0,
         nextRoundDoraBonus: 0,
+        nextRoundTurnBonus: 0,
         nextRoundTurnPenalty: 0,
         nextNormalEliteBoost: false,
         cutscene,
@@ -238,6 +289,7 @@ export function gameReducer(
         hand: round.hand.filter((t) => t.uid !== action.tileUid),
         discards: [...round.discards, target],
         activeSkillMode: null,
+        lastDrawnUid: null,
       };
       if (state.screen === 'tutorial' && state.tutorialStep === 2) {
         return {
@@ -282,9 +334,10 @@ export function gameReducer(
           wall: nextWall,
           rails: nextRails,
           frozenColumns: [false, false, false, false],
+          orbitLockedIndices: round.orbitLockedIndices.map(() => false),
           mana: round.mana - 1,
           activeSkillMode: null,
-          statusMessage: '🔄 패산 앞줄 4장을 새로고침했습니다! (동결 열도 모두 해동!)',
+          statusMessage: '🔄 패산 앞줄 4장 새로고침! (패산 동결·궤도 서리 모두 해동!)',
         },
       };
     }
@@ -355,10 +408,13 @@ export function gameReducer(
         round: {
           ...round,
           orbit: round.orbit.filter((_, idx) => idx !== action.orbitIndex),
+          orbitLockedIndices: round.orbitLockedIndices.filter((_, idx) => idx !== action.orbitIndex),
+          orbitHiddenIndices: round.orbitHiddenIndices.filter((_, idx) => idx !== action.orbitIndex),
           hand: sortTiles([...round.hand, tile]),
           mana: round.mana - 1,
           phase: 'discard',
           activeSkillMode: null,
+          lastDrawnUid: tile.uid,
           statusMessage: '🦊 여우불 가로채기! 0턴으로 패를 훔쳐왔습니다!',
         },
       };
@@ -380,8 +436,43 @@ export function gameReducer(
           ),
           mana: round.mana - 2,
           activeSkillMode: null,
+          lastDrawnUid: action.tileUid,
           statusMessage: '⚙️ 운명 치환 완료! 손패가 행운 패(도라)로 완전 변성되었습니다!',
         },
+      };
+    }
+
+    case 'APPLY_VOID_SCRIBE': {
+      const round = state.round;
+      if (!round || round.isRiichi || round.mana < 1 || round.activeSkillMode !== 'void_scribe') {
+        return state;
+      }
+      const targetTile = round.hand.find((t) => t.uid === action.tileUid);
+      if (!targetTile) return state;
+      const inscribedId = pickOptimalHonorTile(round.hand, round.roundWind, action.tileUid);
+      const inscribedInfo = getTileDisplay(inscribedId);
+      return {
+        ...state,
+        round: {
+          ...round,
+          hand: sortTiles(
+            round.hand.map((t) => (t.uid === action.tileUid ? { ...t, tileId: inscribedId } : t)),
+          ),
+          mana: round.mana - 1,
+          activeSkillMode: null,
+          lastDrawnUid: action.tileUid,
+          statusMessage: `🌌 공허 각인 완료! [${inscribedInfo.shortLabel} ${inscribedInfo.label}] 패로 변성되었습니다!`,
+        },
+      };
+    }
+
+    case 'RESUME_RUN': {
+      return {
+        ...action.savedState,
+        meta: evaluateUnlocks(state.meta).nextMeta,
+        cutscene: null,
+        newlyUnlockedIds: [],
+        speed2x: state.speed2x,
       };
     }
 
@@ -407,16 +498,32 @@ export function gameReducer(
         };
       }
       if (round.roundScore >= round.targetScore) {
-        const earnedGold = round.rewardGold + round.overkillBonus;
+        const interestGold = state.relicIds.includes('RL11')
+          ? Math.min(45, Math.floor(state.gold * 0.2))
+          : 0;
+        const earnedGold = round.rewardGold + round.overkillBonus + interestGold;
+        const asc = getAscensionDef(state.ascensionLevel);
+
         if (round.nodeType === 'elite' && round.eliteRelicChoices.length > 0) {
           return { ...state, cutscene: null, gold: state.gold + earnedGold, round: { ...round, phase: 'round_clear' } };
         }
         if (round.nodeType === 'boss' && state.act >= 3) {
+          const victoryShards = Math.round(100 * asc.shardMult);
+          const nextMaxAsc = Math.min(10, Math.max(state.meta.maxAscensionUnlocked, state.ascensionLevel + 1));
           return {
             ...state,
             cutscene: null,
             gold: state.gold + earnedGold,
-            meta: { ...state.meta, oracleShards: state.meta.oracleShards + 100, highestActCleared: 3 },
+            meta: {
+              ...state.meta,
+              oracleShards: state.meta.oracleShards + victoryShards,
+              highestActCleared: 3,
+              maxAscensionUnlocked: nextMaxAsc,
+              stats: {
+                ...state.meta.stats,
+                totalVictories: state.meta.stats.totalVictories + 1,
+              },
+            },
             round: null,
             screen: 'victory',
           };
@@ -443,10 +550,12 @@ export function gameReducer(
         };
       }
       if (round.turnsLeft <= 0) {
+        const asc = getAscensionDef(state.ascensionLevel);
+        const failShards = Math.round(state.act * 15 * asc.shardMult);
         return {
           ...state,
           cutscene: null,
-          meta: { ...state.meta, oracleShards: state.meta.oracleShards + state.act * 15 },
+          meta: { ...state.meta, oracleShards: state.meta.oracleShards + failShards },
           round: { ...round, phase: 'game_over' },
         };
       }
@@ -474,6 +583,7 @@ export function gameReducer(
       return {
         ...state,
         relicIds: nextRelics,
+        meta: action.relicId ? recordRelicsDiscovered(state.meta, [action.relicId]) : state.meta,
         actMap: state.actMap ? markNodeCleared(state.actMap, round.nodeId) : null,
         round: null,
         screen: 'map',

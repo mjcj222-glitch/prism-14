@@ -9,7 +9,7 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
     watch: {
-      ignored: ['**/android/**', '**/*.apk'],
+      ignored: ['**/android/**', '**/releases/**', '**/*.apk', '**/*.zip'],
     },
   },
 });

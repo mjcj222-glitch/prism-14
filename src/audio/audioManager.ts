@@ -1,4 +1,5 @@
 import type { CharacterId, WinRank } from '../engine/types';
+import { BgmSynth, type BgmMood } from './bgmSynth';
 import { SoundSynth } from './soundSynth';
 
 export type SoundEventName =
@@ -19,18 +20,41 @@ export type SoundEventName =
 
 class AudioManager {
   private readonly synth = new SoundSynth();
+  private readonly bgm = new BgmSynth();
   private readonly externalCache = new Map<string, HTMLAudioElement | null>();
+  private userUnlocked = false;
+
+  private ensureBgmRunning(): void {
+    if (!this.userUnlocked) {
+      this.userUnlocked = true;
+      this.bgm.start();
+    }
+  }
 
   public setMuted(muted: boolean): void {
     this.synth.setMuted(muted);
+    this.bgm.setMuted(muted);
   }
 
   public isMuted(): boolean {
     return this.synth.isMuted();
   }
 
-  public duck(seconds = 0.6): void {
+  public setBgmEnabled(enabled: boolean): void {
+    this.bgm.setEnabled(enabled);
+  }
+
+  public isBgmEnabled(): boolean {
+    return this.bgm.isEnabled();
+  }
+
+  public setBgmMood(mood: BgmMood): void {
+    this.bgm.setMood(mood);
+  }
+
+  public duck(seconds = 0.85): void {
     this.synth.duck(seconds);
+    this.bgm.duck(seconds);
   }
 
   public tryExternal(key: string): boolean {
@@ -45,6 +69,7 @@ class AudioManager {
   }
 
   public play(event: SoundEventName): void {
+    this.ensureBgmRunning();
     if (this.tryExternal(event)) return;
     switch (event) {
       case 'hover':
@@ -93,15 +118,33 @@ class AudioManager {
   }
 
   public playYakuBell(stepIndex: number): void {
+    this.ensureBgmRunning();
     this.synth.playYakuBell(stepIndex);
   }
 
   public playBurst(rank: WinRank): void {
+    this.ensureBgmRunning();
     this.synth.playBurst(rank);
   }
 
   public playCharacterSignature(charId: CharacterId): void {
+    this.ensureBgmRunning();
     this.synth.playCharacterSignature(charId);
+  }
+
+  public playBossIntro(act: number): void {
+    this.ensureBgmRunning();
+    this.synth.playBossIntro(act);
+  }
+
+  public playTenpaiReady(): void {
+    this.ensureBgmRunning();
+    this.synth.playTenpaiReady();
+  }
+
+  public playBossGimmick(kind: 'freeze' | 'time_shift' | 'boss_strike'): void {
+    this.ensureBgmRunning();
+    this.synth.playBossGimmick(kind);
   }
 }
 

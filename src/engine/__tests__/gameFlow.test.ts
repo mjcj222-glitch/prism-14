@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateDiscardCoach, evaluateOrbitCalls } from '../discardCoach';
 import { createInitialGameState, gameReducer } from '../gameReducer';
 import { groupHandTiles } from '../handGrouper';
+import { DEFAULT_META_PROGRESS } from '../metaProgress';
 import { createTutorialRound } from '../roundHelpers';
 import type { TileInstance } from '../types';
 
@@ -21,7 +22,7 @@ describe('Hand Grouper, Discard Coach & Reducer Game Flow', () => {
 
   it('provides live Discard Coach Tenpai detection and No-Yaku Orbit pre-call warnings', () => {
     const round = createTutorialRound(2);
-    const orphan = round.hand.find((t) => t.tileId === 26)!;
+    const orphan = round.hand.find((t) => t.tileId === 24)!;
     const advice = evaluateDiscardCoach(orphan.uid, {
       round,
       characterId: 'luna',
@@ -36,7 +37,7 @@ describe('Hand Grouper, Discard Coach & Reducer Game Flow', () => {
     const drawRound = {
       ...round,
       phase: 'draw' as const,
-      hand: mkTiles([0, 0, 10, 11, 12, 20, 21, 22, 25, 26, 28, 29, 30]),
+      hand: mkTiles([0, 0, 10, 11, 12, 20, 21, 22, 14, 15, 18, 24, 31]),
       orbit: mkTiles([0]),
     };
     const calls = evaluateOrbitCalls({
@@ -57,19 +58,20 @@ describe('Hand Grouper, Discard Coach & Reducer Game Flow', () => {
     expect(state.screen).toBe('tutorial');
     expect(state.tutorialStep).toBe(1);
 
-    // Step 1: Click col 2 (Ruby 9 winning tile) -> instant win cutscene!
+    // Step 1: Click col 2 (Ruby 7 winning tile) -> instant 1~7 Straight Baiman win cutscene!
     state = gameReducer(state, { type: 'DRAW_RAIL', colIndex: 2 });
     expect(state.round?.phase).toBe('win_anim');
     expect(state.cutscene?.kind).toBe('win');
-    expect(state.round?.lastWinBreakdown?.totalHan).toBeGreaterThanOrEqual(6);
+    expect(state.round?.lastWinBreakdown?.totalHan).toBeGreaterThanOrEqual(8);
+    expect(state.round?.lastWinBreakdown?.yaku.some((y) => y.id === 'ittsuu')).toBe(true);
 
     // Advance to Step 2
     state = gameReducer(state, { type: 'CONTINUE_AFTER_WIN' });
     expect(state.tutorialStep).toBe(2);
     expect(state.round?.phase).toBe('discard');
 
-    // Discard orphan Emerald 9 (tileId 26)
-    const orphan = state.round!.hand.find((t) => t.tileId === 26)!;
+    // Discard orphan Emerald 7 (tileId 24)
+    const orphan = state.round!.hand.find((t) => t.tileId === 24)!;
     state = gameReducer(state, { type: 'DISCARD_TILE', tileUid: orphan.uid });
     expect(state.round?.phase).toBe('draw');
 
@@ -88,14 +90,9 @@ describe('Hand Grouper, Discard Coach & Reducer Game Flow', () => {
 
   it('unlocks Kohaku after 10 cumulative calls and supports 0-turn Orbit Pon', () => {
     let state = createInitialGameState({
-      unlockedCharacters: ['luna'],
+      ...DEFAULT_META_PROGRESS,
       cumulativeCalls: 9,
-      openRoundsCleared: 0,
-      manganAchieved: false,
-      act1Cleared: false,
-      oracleShards: 0,
       tutorialCompleted: true,
-      highestActCleared: 0,
     });
     state = gameReducer(state, { type: 'START_RUN', characterId: 'luna' });
     const firstNode = state.actMap!.nodes.find((n) => n.floor === 1)!;

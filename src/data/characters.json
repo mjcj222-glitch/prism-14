@@ -28,6 +28,8 @@
       "startingRelicId": "RL_LUNA",
       "cutinAssets": {
         "sd": "./assets/characters/luna/sd.png",
+        "think": "./assets/characters/luna/think.png",
+        "excited": "./assets/characters/luna/excited.png",
         "eye": "./assets/characters/luna/eye.png",
         "awaken": "./assets/characters/luna/awaken.png",
         "victory": "./assets/characters/luna/victory.png"
@@ -72,6 +74,8 @@
       "startingRelicId": "RL_KOHAKU",
       "cutinAssets": {
         "sd": "./assets/characters/kohaku/sd.png",
+        "think": "./assets/characters/kohaku/think.png",
+        "excited": "./assets/characters/kohaku/excited.png",
         "eye": "./assets/characters/kohaku/eye.png",
         "awaken": "./assets/characters/kohaku/awaken.png",
         "victory": "./assets/characters/kohaku/victory.png"
@@ -115,6 +119,8 @@
       "startingRelicId": "RL_MIRO",
       "cutinAssets": {
         "sd": "./assets/characters/miro/sd.png",
+        "think": "./assets/characters/miro/think.png",
+        "excited": "./assets/characters/miro/excited.png",
         "eye": "./assets/characters/miro/eye.png",
         "awaken": "./assets/characters/miro/awaken.png",
         "victory": "./assets/characters/miro/victory.png"
@@ -129,12 +135,57 @@
         "yakuman": "천체 시계반 전개 — 세계를 프리즘으로 파쇄한다!!",
         "victory": "계산대로의 완벽한 승리야. 후훗! ⚙️"
       }
+    },
+    {
+      "id": "noa",
+      "name": "노아",
+      "englishName": "Noa",
+      "title": "공허의 은하 서기관",
+      "archetype": "자패 각인 / 역만형",
+      "icon": "🌌",
+      "themePrimary": "#a78bfa",
+      "themeSecondary": "#f5c65c",
+      "unlockCondition": {
+        "type": "act3_or_yakuman",
+        "target": 1,
+        "label": "Act 3 최종 보스 격파 또는 누적 역만 1회 달성"
+      },
+      "passive": {
+        "name": "공허의 서사",
+        "description": "성물(백·발·중) 묶음당 기초칩 +450 추가 & 역만 화료 시 최종 점수 ×1.25 증폭!"
+      },
+      "activeSkill": {
+        "id": "void_scribe",
+        "name": "공허 각인",
+        "icon": "🌌",
+        "cost": 1,
+        "description": "손패 아무 패 1장을 현재 손패에 가장 유리한 3성물(백·발·중)로 즉시 각인!"
+      },
+      "startingRelicId": "RL_NOA",
+      "cutinAssets": {
+        "sd": "./assets/characters/noa/sd.png",
+        "think": "./assets/characters/noa/think.png",
+        "excited": "./assets/characters/noa/excited.png",
+        "eye": "./assets/characters/noa/eye.png",
+        "awaken": "./assets/characters/noa/awaken.png",
+        "victory": "./assets/characters/noa/victory.png"
+      },
+      "lines": {
+        "idle": "은하의 여백에 다음 한 줄을 기록해 볼까…",
+        "thinking": "음… 어느 문장을 지워야 공허가 완성될까?",
+        "tenpai": "마지막 한 획만 남았어. 별의 서사가 열려!",
+        "riichi": "운명의 잉크가 마르기 전에… 리치 선언!",
+        "call": "흐르는 성물도 서기관의 기록이 되지.",
+        "win": "공허의 기록 완성! 은하 성좌 각인!!",
+        "yakuman": "태초의 공허여, 모든 빛을 삼켜 서사를 끝내라!!",
+        "victory": "완벽한 한 장이 기록되었어. 다음 은하로 가자 🌌"
+      }
     }
   ],
   "hiddenTeaser": {
-    "id": "hidden_4",
-    "name": "???",
+    "id": "noa",
+    "name": "노아",
     "title": "공허의 은하 서기관",
-    "unlockHint": "Act 3 최종 보스 격파 후 개방 예정 (v1.0 업데이트)"
+    "unlockHint": "Act 3 최종 보스 격파 또는 역만 1회 달성 시 해금"
   }
 }

@@ -11,6 +11,8 @@ interface TileViewProps {
   readonly highlight?: 'win' | 'tenpai' | 'selected' | 'warning' | 'skill' | null;
   readonly synergy?: RailSynergy;
   readonly size?: 'xs' | 'sm' | 'md' | 'lg';
+  readonly isNew?: boolean;
+  readonly className?: string;
   readonly onClick?: () => void;
   readonly onMouseEnter?: () => void;
   readonly onMouseLeave?: () => void;
@@ -18,10 +20,10 @@ interface TileViewProps {
 }
 
 const SIZE_MAP = {
-  xs: 'w-8 h-11 text-xs rounded-md',
-  sm: 'w-11 h-[62px] text-sm rounded-lg',
-  md: 'w-[54px] h-[74px] text-base rounded-xl',
-  lg: 'w-[64px] h-[88px] text-lg rounded-xl',
+  xs: 'w-9 h-12 text-xs rounded-md',
+  sm: 'w-12 h-[66px] text-sm rounded-lg',
+  md: 'w-[56px] h-[78px] text-base rounded-xl',
+  lg: 'w-[68px] h-[92px] text-lg rounded-xl',
 } as const;
 
 export function TileView({
@@ -34,6 +36,8 @@ export function TileView({
   highlight = null,
   synergy,
   size = 'md',
+  isNew = false,
+  className = '',
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -74,6 +78,8 @@ export function TileView({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={`prism-tile relative flex flex-col items-center justify-between p-1 select-none border ${SIZE_MAP[size]} ${borderGlow} ${
+        isNew ? 'animate-tile-draw ring-2 ring-cyan-300/90' : ''
+      } ${className} ${
         isClickable ? 'cursor-pointer' : 'cursor-default'
       } ${dimmed ? 'opacity-55 hover:opacity-95' : ''}`}
       style={{
@@ -85,12 +91,12 @@ export function TileView({
     >
       {/* Top suit symbol + Dora star */}
       <div className="flex w-full items-center justify-between px-0.5 leading-none">
-        <span className="text-[10px] font-bold" style={{ color: info.color }}>
+        <span className="text-xs font-bold" style={{ color: info.color }}>
           {info.symbol}
         </span>
         {(isDora || isGolden) && (
           <span
-            className="text-[10px] drop-shadow-[0_0_6px_rgba(245,198,92,0.9)]"
+            className="text-xs drop-shadow-[0_0_6px_rgba(245,198,92,0.9)]"
             title={isGolden ? '영구 황금 패 (+300칩)' : '행운 패 도라 (+1판 & +200칩)'}
           >
             {isGolden ? '👑' : '✨'}
@@ -106,36 +112,43 @@ export function TileView({
           textShadow: `0 0 12px ${info.color}bb`,
           fontSize:
             size === 'xs'
-              ? '12px'
+              ? '14px'
               : size === 'sm'
-                ? '18px'
+                ? '20px'
                 : size === 'lg'
-                  ? '26px'
-                  : '22px',
+                  ? '30px'
+                  : '25px',
         }}
       >
         {info.label}
       </div>
 
-      {/* Bottom micro-label */}
+      {/* Bottom readable label */}
       <div
-        className={`${size === 'xs' ? 'text-[7px]' : 'text-[8px]'} font-bold tracking-wider uppercase leading-none opacity-85 truncate max-w-full`}
+        className={`${size === 'xs' ? 'text-[9px]' : 'text-[11px]'} font-bold tracking-wide leading-none opacity-95 truncate max-w-full`}
         style={{ color: info.color }}
       >
         {info.suit === 'wind' || info.suit === 'relic' ? info.subLabel : info.suitName}
       </div>
 
+      {/* Newly drawn tile spark badge */}
+      {isNew && !synergy?.badge && (
+        <span className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-cyan-300 px-1.5 py-0.2 text-[9px] font-black text-slate-950 shadow">
+          NEW
+        </span>
+      )}
+
       {/* Synergy badge */}
       {synergy?.badge && (
         <span
-          className={`pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-black shadow-lg ${
+          className={`pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-black shadow ${
             synergy.badge === 'win'
-              ? 'bg-amber-400 text-slate-950 animate-bounce'
+              ? 'bg-amber-400 text-slate-950'
               : synergy.badge === 'tenpai'
                 ? 'bg-emerald-400 text-slate-950'
                 : synergy.badge === 'meld'
                   ? 'bg-cyan-400 text-slate-950'
-                  : 'bg-violet-400 text-slate-950'
+                  : 'bg-slate-200 text-slate-950'
           }`}
         >
           {synergy.label}
@@ -145,8 +158,8 @@ export function TileView({
       {/* Frozen overlay (Glacius boss) */}
       {frozen && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-sky-500/35 backdrop-blur-[1px] border border-sky-200/80">
-          <span className="text-base drop-shadow">🧊</span>
-          <span className="text-[8px] font-black text-white bg-sky-900/80 px-1 rounded">해동 1턴</span>
+          <span className="text-lg drop-shadow">🧊</span>
+          <span className="text-[10px] font-black text-white bg-sky-900/85 px-1.5 rounded">해동 1턴</span>
         </div>
       )}
     </button>

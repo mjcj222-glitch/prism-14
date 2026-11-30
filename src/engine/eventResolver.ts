@@ -1,6 +1,7 @@
 import { GAME_CONFIG, SHOP_RELICS, YAKU_LIST, getEventDef } from './dataLoader';
+import { getBlessingBonus, recordRelicsDiscovered } from './metaProgress';
 import { generateShopItems } from './roundHelpers';
-import { shuffleArray } from './tileUtils';
+import { ACTIVE_NUMBER_TILE_IDS, shuffleArray } from './tileUtils';
 import type { GameState, SuitType, TileId } from './types';
 
 export function resolveBuyShopItem(state: GameState, itemId: string): GameState {
@@ -10,16 +11,18 @@ export function resolveBuyShopItem(state: GameState, itemId: string): GameState 
   let relicIds = state.relicIds;
   let yakuBonuses = state.yakuBonuses;
   let deckMods = state.deckMods;
+  let meta = state.meta;
 
   if (item.kind === 'relic' && item.relicId && !relicIds.includes(item.relicId)) {
     relicIds = [...relicIds, item.relicId];
+    meta = recordRelicsDiscovered(meta, [item.relicId]);
   } else if (item.kind === 'grimoire' && item.yakuId) {
     yakuBonuses = {
       ...yakuBonuses,
       [item.yakuId]: (yakuBonuses[item.yakuId] ?? 0) + 1,
     };
   } else if (item.kind === 'deck_trim') {
-    const trimIds: TileId[] = [0, 8, 27, 30];
+    const trimIds: TileId[] = [0, 6, 9, 15];
     deckMods = {
       ...deckMods,
       removedTileIds: [...deckMods.removedTileIds, ...trimIds],
@@ -30,6 +33,7 @@ export function resolveBuyShopItem(state: GameState, itemId: string): GameState 
     ...state,
     gold: state.gold - item.price,
     relicIds,
+    meta,
     yakuBonuses,
     deckMods,
     shopItems: state.shopItems.map((i) => (i.id === item.id ? { ...i, sold: true } : i)),
@@ -45,7 +49,12 @@ export function resolveRerollShop(state: GameState, rng: () => number): GameStat
     ...state,
     gold: state.gold - cost,
     shopRerollCount: state.shopRerollCount + 1,
-    shopItems: generateShopItems(state.relicIds, rng),
+    shopItems: generateShopItems(
+      state.relicIds,
+      rng,
+      getBlessingBonus(state.meta, 'BL_SHOP'),
+      state.ascensionLevel,
+    ),
   };
 }
 
@@ -64,7 +73,7 @@ export function resolveSanctuary(
     const base = suit === 'ruby' ? 0 : suit === 'cobalt' ? 9 : 18;
     deckMods = {
       ...deckMods,
-      removedTileIds: [...deckMods.removedTileIds, base, base + 1, base + 7, base + 8],
+      removedTileIds: [...deckMods.removedTileIds, base, base + 1, base + 5, base + 6],
     };
   } else if (optionId === 'golden_engrave') {
     const tid = targetTileId ?? 4;
@@ -109,8 +118,9 @@ export function resolveEventChoice(
       msg = '🔥 용광로의 불꽃으로 패 6장이 루비 계열로 영구 재주조되었습니다!';
       break;
     case 'random_golden_2': {
-      const g1 = Math.floor(rng() * 27);
-      const g2 = (g1 + 5) % 27;
+      const idx = Math.floor(rng() * ACTIVE_NUMBER_TILE_IDS.length);
+      const g1 = ACTIVE_NUMBER_TILE_IDS[idx];
+      const g2 = ACTIVE_NUMBER_TILE_IDS[(idx + 5) % ACTIVE_NUMBER_TILE_IDS.length];
       next = {
         ...next,
         deckMods: {
@@ -209,7 +219,91 @@ export function resolveEventChoice(
       next = { ...next, nextRoundDoraBonus: next.nextRoundDoraBonus + 2 };
       msg = '🪞 거울 파쇄! 다음 라운드 시작 도라 +2종이 추가됩니다!';
       break;
+    case 'grant_rare_relic': {
+      const rares = SHOP_RELICS.filter(
+        (r) => r.rarity === 'rare' && !next.relicIds.includes(r.id),
+      );
+      const picked = rares[Math.floor(rng() * rares.length)] ??
+        SHOP_RELICS.find((r) => !next.relicIds.includes(r.id));
+      if (picked) {
+        next = { ...next, relicIds: [...next.relicIds, picked.id] };
+        msg = `💎 성좌 경매 낙찰! 희귀 유물 [${picked.name}]을 획득했습니다!`;
+      } else {
+        next = { ...next, gold: next.gold + 90 };
+        msg = '💎 모든 유물을 보유 중이어서 배당금 +90G를 받았습니다!';
+      }
+      break;
+    }
+    case 'gain_gold_25_mana_1':
+      next = { ...next, gold: next.gold + 25, nextRoundManaBonus: next.nextRoundManaBonus + 1 };
+      msg = '🪙 정보료 +25G와 다음 라운드 마력 +1을 획득했습니다!';
+      break;
+    case 'next_round_turns_4_dora_1':
+      next = {
+        ...next,
+        nextRoundTurnBonus: next.nextRoundTurnBonus + 4,
+        nextRoundDoraBonus: next.nextRoundDoraBonus + 1,
+      };
+      msg = '🌀 시간 역행! 다음 라운드 제한 턴 +4턴 & 도라 +1종!';
+      break;
+    case 'random_golden_3': {
+      const idx = Math.floor(rng() * ACTIVE_NUMBER_TILE_IDS.length);
+      const g1 = ACTIVE_NUMBER_TILE_IDS[idx];
+      const g2 = ACTIVE_NUMBER_TILE_IDS[(idx + 7) % ACTIVE_NUMBER_TILE_IDS.length];
+      const g3 = ACTIVE_NUMBER_TILE_IDS[(idx + 14) % ACTIVE_NUMBER_TILE_IDS.length];
+      next = {
+        ...next,
+        deckMods: {
+          ...next.deckMods,
+          goldenTileIds: [...new Set([...next.deckMods.goldenTileIds, g1, g2, g3])],
+        },
+      };
+      msg = '🌟 우물의 축복으로 무작위 패 3종이 영구 황금 패(+300칩)로 각인되었습니다!';
+      break;
+    }
+    case 'upgrade_open_core':
+      next = {
+        ...next,
+        yakuBonuses: {
+          ...next.yakuBonuses,
+          tanyao: (next.yakuBonuses.tanyao ?? 0) + 1,
+          toitoi: (next.yakuBonuses.toitoi ?? 0) + 1,
+        },
+      };
+      msg = '⚒️ 중앙 돌파(탕야오) & 트리플 폭주(또이또이) 판수가 영구 +1판 강화되었습니다!';
+      break;
+    case 'upgrade_menzen_core':
+      next = {
+        ...next,
+        yakuBonuses: {
+          ...next.yakuBonuses,
+          riichi: (next.yakuBonuses.riichi ?? 0) + 1,
+          pinfu: (next.yakuBonuses.pinfu ?? 0) + 1,
+        },
+      };
+      msg = '⚒️ 리치 & 연속 스트림(핑후) 판수가 영구 +1판 강화되었습니다!';
+      break;
+    case 'vault_jackpot':
+      next = {
+        ...next,
+        gold: next.gold + 75,
+        nextNormalEliteBoost: true,
+        meta: { ...next.meta, oracleShards: next.meta.oracleShards + 20 },
+      };
+      msg = '🗝️ 보물 금고 대박! +75G & 오라클 파편 +20 획득! (다음 일반전 강화)';
+      break;
+    case 'gain_shards_15':
+      next = {
+        ...next,
+        meta: { ...next.meta, oracleShards: next.meta.oracleShards + 15 },
+      };
+      msg = '✨ 안전하게 오라클 파편 +15를 회수했습니다!';
+      break;
   }
 
-  return { ...next, eventResultMessage: msg };
+  return {
+    ...next,
+    meta: recordRelicsDiscovered(next.meta, next.relicIds),
+    eventResultMessage: msg,
+  };
 }

@@ -29,11 +29,11 @@ export function EliteRelicModal({
               >
                 <div>
                   <div className="text-3xl">{relic.icon}</div>
-                  <div className="mt-2 text-base font-black text-white">{relic.name}</div>
-                  <div className="text-[11px] font-bold text-cyan-300">{relic.metaTag}</div>
-                  <p className="mt-2 text-xs text-slate-300">{relic.description}</p>
+                  <div className="mt-2 text-lg font-black text-white">{relic.name}</div>
+                  <div className="text-xs font-bold text-cyan-300">{relic.metaTag}</div>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-200">{relic.description}</p>
                 </div>
-                <div className="mt-4 rounded-lg bg-amber-400 py-1.5 text-center text-xs font-black text-slate-950">
+                <div className="mt-4 rounded-lg bg-amber-400 py-2 text-center text-sm font-black text-slate-950">
                   이 유물 장착
                 </div>
               </button>
