@@ -12,6 +12,7 @@ android/capacitor-cordova-android-plugins/build/
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
 *.apk
+!releases/PRISM14.apk
 *.aab
 *.zip
 *.keystore
@@ -20,6 +21,7 @@ android/app/src/main/assets/capacitor.config.json
 # Editor / OS
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 .DS_Store
 Thumbs.db

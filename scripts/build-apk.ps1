@@ -33,6 +33,8 @@ if (-not $built) {
   throw "Gradle assembleDebug failed after 4 attempts."
 }
 
+New-Item -ItemType Directory -Force -Path "releases" | Out-Null
 Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "PRISM14.apk" -Force
-$apkInfo = Get-Item "PRISM14.apk"
+Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "releases\PRISM14.apk" -Force
+$apkInfo = Get-Item "releases\PRISM14.apk"
 Write-Host "APK_BUILT: $($apkInfo.FullName) ($([math]::Round($apkInfo.Length / 1MB, 2)) MB)"
