@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PRISM 14</string>
+    <string name="title_activity_main">PRISM 14</string>
+    <string name="package_name">com.prism14.neonoracle</string>
+    <string name="custom_url_scheme">com.prism14.neonoracle</string>
+</resources>

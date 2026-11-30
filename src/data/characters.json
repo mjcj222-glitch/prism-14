@@ -1,0 +1,140 @@
+{
+  "characters": [
+    {
+      "id": "luna",
+      "name": "루나",
+      "englishName": "Luna",
+      "title": "별을 낚는 수습 점성술사",
+      "archetype": "정석 멘젠 / 리치형",
+      "icon": "🌠",
+      "themePrimary": "#00d2ff",
+      "themeSecondary": "#f5c65c",
+      "unlockCondition": {
+        "type": "default",
+        "target": 0,
+        "label": "기본 해금"
+      },
+      "passive": {
+        "name": "별빛의 직감",
+        "description": "리치 공탁 턴 2→1턴 감소 & 화료 시 뒷도라 2장→3장 오픈!"
+      },
+      "activeSkill": {
+        "id": "starlight_peek",
+        "name": "성좌 투시",
+        "icon": "🌠",
+        "cost": 1,
+        "description": "4열 패산의 숨겨진 3번째 줄까지 투시하고 원하는 1장을 즉시 앞줄로 끌어옴."
+      },
+      "startingRelicId": "RL_LUNA",
+      "cutinAssets": {
+        "sd": "./assets/characters/luna/sd.png",
+        "eye": "./assets/characters/luna/eye.png",
+        "awaken": "./assets/characters/luna/awaken.png",
+        "victory": "./assets/characters/luna/victory.png"
+      },
+      "lines": {
+        "idle": "별들이 속삭이고 있어… 천천히 읽어볼까?",
+        "thinking": "음~ 어떤 패를 내려놓으면 별자리가 이어질까?",
+        "tenpai": "후훗, 딱 1장만 남았어! 별빛이 모여들어!",
+        "riichi": "별의 궤도를 고정할게… 리치!!",
+        "call": "잠깐, 그 별빛은 내 거야!",
+        "win": "별자리가 완성됐어! 운명의 공명!!",
+        "yakuman": "은하의 모든 별이여, 하나로 부서져라!!",
+        "victory": "해냈어! 다음 별자리로 가보자~ ✌️"
+      }
+    },
+    {
+      "id": "kohaku",
+      "name": "코하쿠",
+      "englishName": "Kohaku",
+      "title": "네온 꼬리의 여우 도둑",
+      "archetype": "0턴 속공 / 울기형",
+      "icon": "🦊",
+      "themePrimary": "#ff3b6b",
+      "themeSecondary": "#ff4fd8",
+      "unlockCondition": {
+        "type": "cumulative_calls",
+        "target": 10,
+        "altType": "open_round_clear",
+        "label": "누적 울기(치·펑·깡) 10회 또는 울기 상태로 라운드 클리어"
+      },
+      "passive": {
+        "name": "번개 같은 손놀림",
+        "description": "치·펑·명깡할 때마다 이번 화료 기초칩 +350 누적 & 쿠이사다리(-1판) 1판 면제!"
+      },
+      "activeSkill": {
+        "id": "foxfire_snatch",
+        "name": "여우불 가로채기",
+        "icon": "🦊",
+        "cost": 1,
+        "description": "유실 궤도 패 중 조건과 무관하게 1장을 0턴 강제 획득!"
+      },
+      "startingRelicId": "RL_KOHAKU",
+      "cutinAssets": {
+        "sd": "./assets/characters/kohaku/sd.png",
+        "eye": "./assets/characters/kohaku/eye.png",
+        "awaken": "./assets/characters/kohaku/awaken.png",
+        "victory": "./assets/characters/kohaku/victory.png"
+      },
+      "lines": {
+        "idle": "헤헤, 유실 궤도에 맛있는 패가 흘러오나 볼까~",
+        "thinking": "빨리 쳐내고 다음 궤도 노려야지!",
+        "tenpai": "키힛! 이제 1장! 눈 깜짝할 새 채갈 거야!",
+        "riichi": "가끔은 정면 승부도 나쁘지 않지! 리치!",
+        "call": "그건 내 거야!! 콘!",
+        "win": "번개처럼 훔쳐냈지! 붉은 여우불 점화!!",
+        "yakuman": "구미호의 십자 발도술… 화면째로 베어주지!!",
+        "victory": "완벽한 한탕이었어! 다음 보물 찾으러 가자! 🦊"
+      }
+    },
+    {
+      "id": "miro",
+      "name": "미로",
+      "englishName": "Miro",
+      "title": "시계태엽 프리즘 연금술사",
+      "archetype": "퍼즐 / 도라·역만형",
+      "icon": "⚙️",
+      "themePrimary": "#10e88a",
+      "themeSecondary": "#a78bfa",
+      "unlockCondition": {
+        "type": "mangan_or_act1",
+        "target": 1,
+        "label": "만관(4판+) 1회 달성 또는 Act 1 보스 격파"
+      },
+      "passive": {
+        "name": "프리즘 연성",
+        "description": "라운드 마력 최대치 +2 (5/5) & 보유 중인 도라 1종당 최종 점수 ×1.15 곱연산!"
+      },
+      "activeSkill": {
+        "id": "fate_transmute",
+        "name": "운명 치환",
+        "icon": "⚙️",
+        "cost": 2,
+        "description": "손패 아무 패 1장을 현재 행운 패(도라)와 똑같은 패로 완전 변성!"
+      },
+      "startingRelicId": "RL_MIRO",
+      "cutinAssets": {
+        "sd": "./assets/characters/miro/sd.png",
+        "eye": "./assets/characters/miro/eye.png",
+        "awaken": "./assets/characters/miro/awaken.png",
+        "victory": "./assets/characters/miro/victory.png"
+      },
+      "lines": {
+        "idle": "시계태엽과 프리즘의 각도를 계산 중이야…",
+        "thinking": "이 패를 변성시키면 기대값이 340% 상승해.",
+        "tenpai": "연성식 완성 직전! 오드아이에 결말이 보여!",
+        "riichi": "시간을 역회전시키겠어… 리치 선언!",
+        "call": "오차 범위 내의 획득이야.",
+        "win": "완벽한 굴절! 에메랄드 레일건 발사!!",
+        "yakuman": "천체 시계반 전개 — 세계를 프리즘으로 파쇄한다!!",
+        "victory": "계산대로의 완벽한 승리야. 후훗! ⚙️"
+      }
+    }
+  ],
+  "hiddenTeaser": {
+    "id": "hidden_4",
+    "name": "???",
+    "title": "공허의 은하 서기관",
+    "unlockHint": "Act 3 최종 보스 격파 후 개방 예정 (v1.0 업데이트)"
+  }
+}

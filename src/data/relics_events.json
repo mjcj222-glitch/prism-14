@@ -1,0 +1,275 @@
+{
+  "startingRelics": [
+    {
+      "id": "RL_LUNA",
+      "name": "별빛 나침반",
+      "icon": "🧭",
+      "rarity": "starter",
+      "metaTag": "루나 전용",
+      "description": "멘젠 쯔모 화료 시 기초칩 +300 추가.",
+      "trigger": "on_score",
+      "effectType": "menzen_tsumo_chips",
+      "params": { "chips": 300 }
+    },
+    {
+      "id": "RL_KOHAKU",
+      "name": "붉은 방울",
+      "icon": "🔔",
+      "rarity": "starter",
+      "metaTag": "코하쿠 전용",
+      "description": "유실 궤도 슬롯 3→4칸 영구 확장.",
+      "trigger": "passive",
+      "effectType": "orbit_slots_bonus",
+      "params": { "slots": 1 }
+    },
+    {
+      "id": "RL_MIRO",
+      "name": "태엽 프리즘",
+      "icon": "🔮",
+      "rarity": "starter",
+      "metaTag": "미로 전용",
+      "description": "숫자 ±1 변형 스킬 사용 시 50% 확률로 마력 1 환급.",
+      "trigger": "on_skill",
+      "effectType": "shift_mana_refund",
+      "params": { "chance": 0.5 }
+    }
+  ],
+  "relics": [
+    {
+      "id": "RL01",
+      "name": "붉은 리치봉",
+      "icon": "🔥",
+      "rarity": "common",
+      "metaTag": "루나 / 리치",
+      "description": "리치 선언 공탁 턴 -1 감소(최소 0턴) & 리치 화료 시 최종 점수 ×1.5.",
+      "trigger": "on_riichi_and_score",
+      "effectType": "riichi_boost",
+      "params": { "wagerReduction": 1, "scoreMult": 1.5 }
+    },
+    {
+      "id": "RL02",
+      "name": "황금 도라 증폭기",
+      "icon": "✨",
+      "rarity": "common",
+      "metaTag": "미로 / 범용",
+      "description": "도라 및 리치 뒷도라 1장당 판수 보너스 +1판 → +2판으로 2배 증폭.",
+      "trigger": "on_score",
+      "effectType": "dora_han_double",
+      "params": { "hanPerDora": 2 }
+    },
+    {
+      "id": "RL03",
+      "name": "포식자의 갈고리",
+      "icon": "🪝",
+      "rarity": "common",
+      "metaTag": "코하쿠 / 울기",
+      "description": "유실 궤도에서 치·펑·깡할 때마다 이번 라운드 기초칩 +400 영구 누적.",
+      "trigger": "on_call",
+      "effectType": "call_chips_stack",
+      "params": { "chipsPerCall": 400 }
+    },
+    {
+      "id": "RL04",
+      "name": "단색의 프리즘",
+      "icon": "💎",
+      "rarity": "rare",
+      "metaTag": "단색 빌드",
+      "description": "단색 공명(혼일색) 또는 순수 단색(청일색) 완성 시 최종 점수 ×1.8.",
+      "trigger": "on_score",
+      "effectType": "flush_mult",
+      "params": { "scoreMult": 1.8 }
+    },
+    {
+      "id": "RL05",
+      "name": "천재의 마력석",
+      "icon": "⚡",
+      "rarity": "rare",
+      "metaTag": "미로 / 퍼즐",
+      "description": "매 라운드 마력 +2 & 숫자 ±1 변형 범위가 ±2로 확장.",
+      "trigger": "passive",
+      "effectType": "mana_and_shift",
+      "params": { "manaBonus": 2, "shiftRange": 2 }
+    },
+    {
+      "id": "RL06",
+      "name": "세븐 페어의 반지",
+      "icon": "🍀",
+      "rarity": "rare",
+      "metaTag": "치또이/탕야오",
+      "description": "세븐 페어(7쌍) 또는 중앙 돌파(2~8) 완성 시 +2판 추가.",
+      "trigger": "on_score",
+      "effectType": "chiitoi_tanyao_han",
+      "params": { "hanBonus": 2 }
+    },
+    {
+      "id": "RL07",
+      "name": "과부하 깡 코어",
+      "icon": "💥",
+      "rarity": "legendary",
+      "metaTag": "코하쿠 / 깡",
+      "description": "4장 융합(암깡·명깡·가깡) 1회당 최종 점수 ×1.5 & 도라 2종 추가 개방.",
+      "trigger": "on_kan_and_score",
+      "effectType": "kan_overdrive",
+      "params": { "scoreMultPerKan": 1.5, "extraDoraPerKan": 2 }
+    },
+    {
+      "id": "RL08",
+      "name": "아르카나 크라운",
+      "icon": "👑",
+      "rarity": "legendary",
+      "metaTag": "범용 최강",
+      "description": "모든 화료 점수 영구 ×1.4 & 매 라운드 제한 턴 +3턴.",
+      "trigger": "passive_and_score",
+      "effectType": "crown_all",
+      "params": { "scoreMult": 1.4, "turnBonus": 3 }
+    }
+  ],
+  "sanctuaryOptions": [
+    {
+      "id": "deck_trim",
+      "name": "덱 압축",
+      "icon": "✂️",
+      "description": "패 풀에서 불필요한 특정 계열 패 4장을 영구 제거합니다."
+    },
+    {
+      "id": "golden_engrave",
+      "name": "도라 각인",
+      "icon": "🌟",
+      "description": "지정한 패 1종을 영구 황금 패(+300칩)로 강화합니다."
+    },
+    {
+      "id": "yaku_polish",
+      "name": "비전 연마",
+      "icon": "📖",
+      "description": "선택한 역 1종의 판수를 영구적으로 +1판 강화합니다."
+    }
+  ],
+  "events": [
+    {
+      "id": "EV01",
+      "name": "색채의 용광로",
+      "icon": "🔥",
+      "description": "네온 불꽃이 일렁이는 연금 용광로. 패 풀의 색채를 재주조하거나 황금 각인을 새길 수 있습니다.",
+      "choices": [
+        {
+          "id": "recolor",
+          "label": "50G 지불 → 코발트/에메랄드 패 6장을 루비 계열로 영구 치환",
+          "costGold": 50,
+          "effectType": "recolor_pool"
+        },
+        {
+          "id": "golden_free",
+          "label": "무료로 무작위 패 2종을 영구 황금 패(+300칩)로 각인",
+          "costGold": 0,
+          "effectType": "random_golden_2"
+        }
+      ]
+    },
+    {
+      "id": "EV02",
+      "name": "별점술사의 리치 도박",
+      "icon": "🎲",
+      "description": "수상한 점성술사가 황금 주사위를 흔듭니다. 전설 유물을 노리시겠습니까?",
+      "choices": [
+        {
+          "id": "gamble",
+          "label": "45G 베팅 → 50% 전설 유물 1개 획득 vs 50% 다음 라운드 제한 턴 -3",
+          "costGold": 45,
+          "effectType": "riichi_gamble"
+        },
+        {
+          "id": "safe",
+          "label": "안전하게 사례금 +35G 획득",
+          "costGold": 0,
+          "effectType": "gain_gold_35"
+        }
+      ]
+    },
+    {
+      "id": "EV03",
+      "name": "삼원 성물의 제단",
+      "icon": "⛩️",
+      "description": "백·발·중의 찬란한 공명이 울리는 고대 제단입니다.",
+      "choices": [
+        {
+          "id": "sacrifice_relic",
+          "label": "보유 일반/희귀 유물 1개 봉헌 → 패 풀에 ◇백·✦발·❖중 각 +2장 추가(대삼원 찬스!)",
+          "costGold": 0,
+          "effectType": "add_dragons_pool"
+        },
+        {
+          "id": "mana_blessing",
+          "label": "제단에 기도 → 다음 라운드 마력 +3 획득",
+          "costGold": 0,
+          "effectType": "next_round_mana_3"
+        }
+      ]
+    },
+    {
+      "id": "EV04",
+      "name": "금지된 역만의 서고",
+      "icon": "📚",
+      "description": "봉인된 고대 비전서가 놓여 있습니다.",
+      "choices": [
+        {
+          "id": "yakuman_boost",
+          "label": "역만 3종 배율 ×1.5 영구 강화 (단, 다음 일반전 목표 점수 +25%)",
+          "costGold": 0,
+          "effectType": "boost_yakuman"
+        },
+        {
+          "id": "yaku_study",
+          "label": "40G 지불 → 무작위 일반 역 2종 판수 영구 +1판",
+          "costGold": 40,
+          "effectType": "upgrade_2_yaku"
+        },
+        {
+          "id": "loot",
+          "label": "서고 약탈 (+60G 획득)",
+          "costGold": 0,
+          "effectType": "gain_gold_60"
+        }
+      ]
+    },
+    {
+      "id": "EV05",
+      "name": "시간의 궤도 정비소",
+      "icon": "🛸",
+      "description": "유실 궤도의 흐름 장치를 확장할 수 있는 비밀 공방입니다.",
+      "choices": [
+        {
+          "id": "expand_orbit",
+          "label": "70G 지불 → 앞으로 모든 라운드 유실 궤도 슬롯 +1칸 영구 확장",
+          "costGold": 70,
+          "effectType": "expand_orbit_slot"
+        },
+        {
+          "id": "pass",
+          "label": "정비소 통과 (부품 판매 +30G)",
+          "costGold": 0,
+          "effectType": "gain_gold_30"
+        }
+      ]
+    },
+    {
+      "id": "EV06",
+      "name": "거울 속의 대국자",
+      "icon": "🪞",
+      "description": "차원의 거울이 당신의 가장 강력한 유물을 비추고 있습니다.",
+      "choices": [
+        {
+          "id": "duplicate_relic",
+          "label": "보유 골드 전액 소멸 → 장착 유물 1개 완벽 복제!",
+          "costGold": 0,
+          "effectType": "duplicate_relic"
+        },
+        {
+          "id": "shatter_mirror",
+          "label": "거울 파쇄 → 다음 라운드 시작 도라 +2종 추가",
+          "costGold": 0,
+          "effectType": "next_round_dora_2"
+        }
+      ]
+    }
+  ]
+}

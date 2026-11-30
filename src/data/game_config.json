@@ -1,0 +1,120 @@
+{
+  "tilePool34": {
+    "copiesPerType": 4,
+    "totalTiles": 136,
+    "suits": {
+      "ruby": { "name": "루비", "symbol": "◆", "color": "#ff3b6b", "startIndex": 0, "count": 9 },
+      "cobalt": { "name": "코발트", "symbol": "◎", "color": "#00d2ff", "startIndex": 9, "count": 9 },
+      "emerald": { "name": "에메랄드", "symbol": "❖", "color": "#10e88a", "startIndex": 18, "count": 9 },
+      "wind": { "name": "4방위", "symbol": "🧭", "color": "#a78bfa", "startIndex": 27, "count": 4, "labels": ["동", "남", "서", "북"], "codes": ["E", "S", "W", "N"] },
+      "relic": { "name": "3성물", "symbol": "✨", "color": "#f5c65c", "startIndex": 31, "count": 3, "labels": ["백", "발", "중"], "sublabels": ["광휘", "번영", "적심"], "symbols": ["◇", "✦", "❖"] }
+    }
+  },
+  "chipValues": {
+    "base": 1000,
+    "sequence": 100,
+    "triplet": 300,
+    "kan": 800,
+    "dora": 200,
+    "goldenTile": 300
+  },
+  "hanMultipliers": [
+    { "minHan": 1, "maxHan": 1, "mult": 1, "tier": "1판", "rank": "normal" },
+    { "minHan": 2, "maxHan": 2, "mult": 2, "tier": "2판", "rank": "normal" },
+    { "minHan": 3, "maxHan": 3, "mult": 4, "tier": "3판", "rank": "normal" },
+    { "minHan": 4, "maxHan": 5, "mult": 8, "tier": "만관", "rank": "mangan" },
+    { "minHan": 6, "maxHan": 7, "mult": 12, "tier": "하네만", "rank": "haneman" },
+    { "minHan": 8, "maxHan": 10, "mult": 16, "tier": "배만", "rank": "baiman" },
+    { "minHan": 11, "maxHan": 12, "mult": 24, "tier": "삼배만", "rank": "sanbaiman" },
+    { "minHan": 13, "maxHan": 999, "mult": 32, "tier": "역만", "rank": "yakuman", "perExtraHan": 4 }
+  ],
+  "riichiConfig": {
+    "defaultWagerTurns": 2,
+    "defaultUraDoraCount": 2
+  },
+  "boardConfig": {
+    "railColumns": 4,
+    "railVisibleRows": 2,
+    "railHiddenPeekRow": 3,
+    "defaultOrbitSlots": 3,
+    "defaultMana": 3,
+    "startingGold": 40
+  },
+  "tacticalSkills": [
+    {
+      "id": "reroll_rail",
+      "name": "패산 새로고침",
+      "icon": "🔄",
+      "cost": 1,
+      "description": "4열 패산의 앞줄 4장을 새 패로 즉시 교체 (동결 해제 포함)"
+    },
+    {
+      "id": "shift_number",
+      "name": "숫자 ±1 변형",
+      "icon": "✨",
+      "cost": 1,
+      "description": "손패의 숫자 패 1장을 +1 또는 -1로 변조 (1~9 범위)"
+    },
+    {
+      "id": "add_dora",
+      "name": "도라 추가 소환",
+      "icon": "🌟",
+      "cost": 1,
+      "description": "이번 라운드의 행운 패(도라)를 1종 추가 개방 (+1판 & +200칩)"
+    }
+  ],
+  "roundScaling": {
+    "acts": [
+      {
+        "act": 1,
+        "name": "Act 1 · 성좌의 문턱",
+        "normalQuotas": [4000, 5000, 6000],
+        "normalTurns": 18,
+        "normalGold": 45,
+        "eliteQuota": 10000,
+        "eliteTurns": 18,
+        "eliteGold": 80,
+        "bossQuota": 16000,
+        "bossTurns": 20,
+        "bossGold": 120
+      },
+      {
+        "act": 2,
+        "name": "Act 2 · 시계태엽 회랑",
+        "normalQuotas": [12000, 15000, 18000],
+        "normalTurns": 18,
+        "normalGold": 60,
+        "eliteQuota": 26000,
+        "eliteTurns": 18,
+        "eliteGold": 100,
+        "bossQuota": 42000,
+        "bossTurns": 20,
+        "bossGold": 150
+      },
+      {
+        "act": 3,
+        "name": "Act 3 · 공허의 천문대",
+        "normalQuotas": [32000, 38000, 45000],
+        "normalTurns": 18,
+        "normalGold": 75,
+        "eliteQuota": 65000,
+        "eliteTurns": 20,
+        "eliteGold": 120,
+        "bossQuota": 120000,
+        "bossTurns": 22,
+        "bossGold": 200
+      }
+    ],
+    "overkillThreshold": 1.5,
+    "overkillBonusGold": 25
+  },
+  "shopPrices": {
+    "relicCommon": 65,
+    "relicRare": 110,
+    "relicLegendary": 180,
+    "grimoire": 75,
+    "deckTrim": 50,
+    "rerollBase": 25,
+    "rerollIncrement": 10
+  }
+}
